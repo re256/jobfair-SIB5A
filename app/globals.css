@@ -2,25 +2,282 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #232b33;
+  --ios-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ios-spring: cubic-bezier(0.34, 1.28, 0.64, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-poppins), Arial, Helvetica, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  margin: 0;
+  padding: 0;
 }
 
 body {
+  margin: 0;
+  padding: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+}
+
+/* Custom sleek coral scrollbar matching Canva design */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-left: 1px solid #e2e8f0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #df6a50 0%, #b5186b 100%);
+  border-radius: 9999px;
+  border: 2px solid #f8fafc;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e55b3e 0%, #9e145d 100%);
+}
+
+/* Inner popup & light list scrollbar (inset neatly from card edges) */
+.modal-scroll-inner {
+  scrollbar-width: thin;
+  scrollbar-color: #df6a50 #fff5f3;
+}
+
+.modal-scroll-inner::-webkit-scrollbar {
+  width: 10px;
+}
+
+.modal-scroll-inner::-webkit-scrollbar-track {
+  background: #ffffff;
+  border: 1px solid rgba(223, 106, 80, 0.45);
+  border-radius: 9999px;
+}
+
+.modal-scroll-inner::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #df6a50 0%, #c83e5e 100%);
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+}
+
+.modal-scroll-inner::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e75c3f 0%, #b5186b 100%);
+  border: 2px solid #ffffff;
+}
+
+/* Dark Live Chat coral scrollbar */
+.modal-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: #df6a50 #232b33;
+}
+
+.modal-scroll-dark::-webkit-scrollbar {
+  width: 10px;
+}
+
+.modal-scroll-dark::-webkit-scrollbar-track {
+  background: #1d242b;
+  border: 1px solid rgba(223, 106, 80, 0.45);
+  border-radius: 9999px;
+}
+
+.modal-scroll-dark::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #df6a50 0%, #c83e5e 100%);
+  border-radius: 9999px;
+  border: 2px solid #1d242b;
+}
+
+.modal-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #e75c3f 0%, #b5186b 100%);
+  border: 2px solid #1d242b;
+}
+
+/* ==========================================================================
+   iOS-Inspired Lightweight GPU Motion System (transform & opacity only)
+   ========================================================================== */
+
+@keyframes ios-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ios-tab-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ios-modal-sheet {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ios-dropdown-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ios-popover-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ios-island-drop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ios-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ios-chat-bubble {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ios-dock-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-ios-backdrop {
+  animation: ios-fade-in 200ms var(--ios-fluid) backwards;
+}
+
+.animate-ios-tab {
+  animation: ios-tab-enter 280ms var(--ios-fluid) backwards;
+}
+
+.animate-ios-modal {
+  animation: ios-modal-sheet 290ms var(--ios-spring) backwards;
+}
+
+.animate-ios-dropdown {
+  transform-origin: top center;
+  animation: ios-dropdown-pop 200ms var(--ios-fluid) backwards;
+}
+
+.animate-ios-popover-up {
+  transform-origin: bottom right;
+  animation: ios-popover-up 200ms var(--ios-spring) backwards;
+}
+
+.animate-ios-island {
+  animation: ios-island-drop 360ms var(--ios-spring) backwards;
+}
+
+.animate-ios-toast {
+  animation: ios-toast-in 300ms var(--ios-spring) backwards;
+}
+
+.animate-ios-bubble {
+  animation: ios-chat-bubble 220ms var(--ios-fluid) backwards;
+}
+
+.animate-ios-dock {
+  animation: ios-dock-rise 320ms var(--ios-spring) backwards;
+}
+
+/* Tactile iOS press & fluid curve helpers */
+.ios-press {
+  transition-timing-function: var(--ios-fluid);
+}
+
+.ios-press:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ios-card-fluid {
+  transition:
+    transform 280ms var(--ios-fluid),
+    box-shadow 280ms var(--ios-fluid),
+    opacity 220ms var(--ios-fluid),
+    border-color 220ms var(--ios-fluid),
+    background-color 220ms var(--ios-fluid);
+}
+
+/* Accessibility: respect user Reduce Motion preference (Apple HIG) */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ios-backdrop,
+  .animate-ios-tab,
+  .animate-ios-modal,
+  .animate-ios-dropdown,
+  .animate-ios-popover-up,
+  .animate-ios-island,
+  .animate-ios-toast,
+  .animate-ios-bubble,
+  .animate-ios-dock {
+    animation-duration: 1ms !important;
+  }
+
+  .ios-press:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  .ios-card-fluid {
+    transition-duration: 1ms !important;
+  }
 }
