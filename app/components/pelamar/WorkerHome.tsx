@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -109,11 +109,46 @@ export function WorkerHome({
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
-  // Hover Focus (Full-Screen Background Blur + Slight Zoom) State
+  // Hover Focus (GPU-Only Spotlight Dimming + Slight Zoom) State
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearHoverFocus = useCallback(() => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoveredCardId(null);
+  }, []);
+
+  const handleCardEnter = useCallback((cardKey: string) => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+    }
+    hoverTimerRef.current = setTimeout(() => {
+      setHoveredCardId(cardKey);
+      hoverTimerRef.current = null;
+    }, 55);
+  }, []);
+
+  const handleCardLeave = useCallback((cardKey: string) => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoveredCardId((curr) => (curr === cardKey ? null : curr));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current) {
+        clearTimeout(hoverTimerRef.current);
+      }
+    };
+  }, []);
 
   const featuredCompany = companies[0];
-  const openJobs = jobs.filter((j) => j.status === 'Dibuka');
+  const openJobs = useMemo(() => jobs.filter((j) => j.status === 'Dibuka'), [jobs]);
 
   const hasActiveFilters = Boolean(
     workTypeFilter !== 'Semua' || minSalaryFilter || maxSalaryFilter
@@ -123,46 +158,52 @@ export function WorkerHome({
   const isCardFocusActive = Boolean(hoveredCardId && !isAnyModalOpen);
 
   const openCompanyPopup = (company: Company) => {
-    setHoveredCardId(null);
+    clearHoverFocus();
     setSelectedJob(null);
     setSelectedCompany(company);
   };
 
   const openJobPopup = (job: Job) => {
-    setHoveredCardId(null);
+    clearHoverFocus();
     setSelectedCompany(null);
     setSelectedJob(job);
   };
 
-  const filteredJobs = openJobs.filter((job) => {
-    const company = companies.find((c) => c.id === job.companyId);
+  const filteredJobs = useMemo(() => {
     const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      job.title.toLowerCase().includes(q) ||
-      Boolean(company && company.name.toLowerCase().includes(q));
-    const matchesType = workTypeFilter === 'Semua' || job.workType === workTypeFilter;
     const minVal = minSalaryFilter ? Number(minSalaryFilter) * 1000000 : 0;
     const maxVal = maxSalaryFilter ? Number(maxSalaryFilter) * 1000000 : Infinity;
-    const matchesSalary = job.salaryMax >= minVal && job.salaryMin <= maxVal;
-    return matchesSearch && matchesType && matchesSalary;
-  });
 
-  const filteredCompanies = companies.filter((c) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      c.name.toLowerCase().includes(q) || c.industry.toLowerCase().includes(q);
-    if (!matchesSearch) return false;
-    if (!hasActiveFilters) return true;
-
-    const minVal = minSalaryFilter ? Number(minSalaryFilter) * 1000000 : 0;
-    const maxVal = maxSalaryFilter ? Number(maxSalaryFilter) * 1000000 : Infinity;
-    const companyOpenJobs = openJobs.filter((j) => j.companyId === c.id);
-    return companyOpenJobs.some((job) => {
+    return openJobs.filter((job) => {
+      const company = companies.find((c) => c.id === job.companyId);
+      const matchesSearch =
+        job.title.toLowerCase().includes(q) ||
+        Boolean(company && company.name.toLowerCase().includes(q));
       const matchesType = workTypeFilter === 'Semua' || job.workType === workTypeFilter;
       const matchesSalary = job.salaryMax >= minVal && job.salaryMin <= maxVal;
-      return matchesType && matchesSalary;
+      return matchesSearch && matchesType && matchesSalary;
     });
-  });
+  }, [openJobs, companies, searchQuery, workTypeFilter, minSalaryFilter, maxSalaryFilter]);
+
+  const filteredCompanies = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    const minVal = minSalaryFilter ? Number(minSalaryFilter) * 1000000 : 0;
+    const maxVal = maxSalaryFilter ? Number(maxSalaryFilter) * 1000000 : Infinity;
+
+    return companies.filter((c) => {
+      const matchesSearch =
+        c.name.toLowerCase().includes(q) || c.industry.toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (!hasActiveFilters) return true;
+
+      const companyOpenJobs = openJobs.filter((j) => j.companyId === c.id);
+      return companyOpenJobs.some((job) => {
+        const matchesType = workTypeFilter === 'Semua' || job.workType === workTypeFilter;
+        const matchesSalary = job.salaryMax >= minVal && job.salaryMin <= maxVal;
+        return matchesType && matchesSalary;
+      });
+    });
+  }, [companies, openJobs, searchQuery, hasActiveFilters, workTypeFilter, minSalaryFilter, maxSalaryFilter]);
 
   const selectedJobCompany = selectedJob
     ? companies.find((c) => c.id === selectedJob.companyId)
@@ -173,13 +214,11 @@ export function WorkerHome({
 
   return (
     <>
-      {/* Full-Viewport Background Blur Overlay (placed outside space-y-6 so it never gets margin-bottom cutoff) */}
+      {/* Full-Viewport GPU-Only Spotlight Dimming Overlay (opacity-only, zero backdrop-filter lag) */}
       <div
         aria-hidden="true"
-        className={`fixed inset-0 w-screen h-dvh m-0 z-[35] pointer-events-none transition-all duration-300 ease-out ${
-          isCardFocusActive
-            ? 'bg-slate-900/25 backdrop-blur-[3px] opacity-100'
-            : 'bg-slate-900/0 backdrop-blur-0 opacity-0'
+        className={`fixed inset-0 w-screen h-dvh m-0 z-[35] pointer-events-none bg-slate-950/35 transition-opacity duration-200 ease-out ${
+          isCardFocusActive ? 'opacity-100' : 'opacity-0'
         }`}
       />
 
@@ -249,7 +288,7 @@ export function WorkerHome({
               <button
                 type="button"
                 onClick={() => {
-                  setHoveredCardId(null);
+                  clearHoverFocus();
                   setActiveView('jobs');
                 }}
                 className={`flex-1 sm:flex-none px-7 py-2.5 rounded-full text-sm font-bold transition-all ios-press cursor-pointer ${
@@ -263,7 +302,7 @@ export function WorkerHome({
               <button
                 type="button"
                 onClick={() => {
-                  setHoveredCardId(null);
+                  clearHoverFocus();
                   setActiveView('companies');
                 }}
                 className={`flex-1 sm:flex-none px-7 py-2.5 rounded-full text-sm font-bold transition-all ios-press cursor-pointer ${
@@ -387,14 +426,12 @@ export function WorkerHome({
                 return (
                   <div
                     key={job.id}
-                    onMouseEnter={() => setHoveredCardId(cardKey)}
-                    onMouseLeave={() =>
-                      setHoveredCardId((curr) => (curr === cardKey ? null : curr))
-                    }
+                    onMouseEnter={() => handleCardEnter(cardKey)}
+                    onMouseLeave={() => handleCardLeave(cardKey)}
                     onClick={() => openJobPopup(job)}
                     className={`relative group p-[2.5px] rounded-[24px] ios-card-fluid cursor-pointer ${
                       isHovered
-                        ? 'z-[40] scale-[1.03] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-[0_24px_60px_rgba(35,43,51,0.4)]'
+                        ? 'z-[40] scale-[1.03] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-xl'
                         : 'z-0 scale-100 bg-[#232B33] shadow-sm'
                     }`}
                   >
@@ -469,14 +506,12 @@ export function WorkerHome({
                 return (
                   <div
                     key={company.id}
-                    onMouseEnter={() => setHoveredCardId(cardKey)}
-                    onMouseLeave={() =>
-                      setHoveredCardId((curr) => (curr === cardKey ? null : curr))
-                    }
+                    onMouseEnter={() => handleCardEnter(cardKey)}
+                    onMouseLeave={() => handleCardLeave(cardKey)}
                     onClick={() => openCompanyPopup(company)}
                     className={`relative group p-[2.5px] rounded-[24px] ios-card-fluid cursor-pointer ${
                       isHovered
-                        ? 'z-[40] scale-[1.03] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-[0_24px_60px_rgba(35,43,51,0.4)]'
+                        ? 'z-[40] scale-[1.03] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-xl'
                         : 'z-0 scale-100 bg-[#232B33] shadow-sm'
                     }`}
                   >

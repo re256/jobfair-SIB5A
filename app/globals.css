@@ -252,11 +252,9 @@ body {
 
 .ios-card-fluid {
   transition:
-    transform 280ms var(--ios-fluid),
-    box-shadow 280ms var(--ios-fluid),
-    opacity 220ms var(--ios-fluid),
-    border-color 220ms var(--ios-fluid),
-    background-color 220ms var(--ios-fluid);
+    scale 240ms var(--ios-fluid),
+    transform 240ms var(--ios-fluid),
+    opacity 200ms var(--ios-fluid);
 }
 
 /* Accessibility: respect user Reduce Motion preference (Apple HIG) */

@@ -82,27 +82,28 @@ export function LoginView() {
 
   return (
     <div className="relative min-h-screen overflow-hidden flex flex-col justify-center items-center p-4 sm:p-6 font-sans text-white">
-      {/* Blurred Twilight Sunset Cityscape Backdrop */}
+      {/* Lightweight Static Twilight Sunset Cityscape Backdrop (zero runtime CSS blur filters) */}
       <div
-        className="absolute inset-0 -z-10"
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 pointer-events-none"
         style={{
-          background:
-            'radial-gradient(circle at 82% 68%, rgba(255, 166, 77, 0.85) 0%, rgba(223, 106, 80, 0.45) 28%, transparent 58%), radial-gradient(circle at 18% 18%, rgba(105, 134, 179, 0.75) 0%, transparent 52%), linear-gradient(155deg, #2d3e57 0%, #3d4868 32%, #4a3f5c 58%, #202534 100%)',
+          background: [
+            'radial-gradient(ellipse 26% 18% at 86% 58%, rgba(251, 191, 36, 0.34) 0%, transparent 72%)',
+            'radial-gradient(ellipse 22% 14% at 12% 52%, rgba(251, 146, 60, 0.22) 0%, transparent 72%)',
+            'radial-gradient(ellipse 10% 34% at 9% 96%, rgba(22, 28, 40, 0.68) 0%, transparent 78%)',
+            'radial-gradient(ellipse 8% 26% at 22% 96%, rgba(30, 39, 56, 0.56) 0%, transparent 78%)',
+            'radial-gradient(ellipse 11% 38% at 44% 98%, rgba(24, 32, 48, 0.62) 0%, transparent 78%)',
+            'radial-gradient(ellipse 13% 30% at 76% 95%, rgba(34, 29, 48, 0.56) 0%, transparent 78%)',
+            'radial-gradient(ellipse 10% 34% at 93% 96%, rgba(25, 31, 45, 0.66) 0%, transparent 78%)',
+            'radial-gradient(circle at 82% 68%, rgba(255, 166, 77, 0.85) 0%, rgba(223, 106, 80, 0.45) 28%, transparent 58%)',
+            'radial-gradient(circle at 18% 18%, rgba(105, 134, 179, 0.75) 0%, transparent 52%)',
+            'linear-gradient(155deg, #2d3e57 0%, #3d4868 32%, #4a3f5c 58%, #202534 100%)',
+          ].join(', '),
         }}
       />
-      {/* Soft Blurred City Skyline Silhouettes */}
-      <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div className="absolute -bottom-10 left-[4%] w-36 h-72 bg-[#161c28]/70 blur-xl rounded-t-xl" />
-        <div className="absolute -bottom-10 left-[18%] w-28 h-56 bg-[#1e2738]/60 blur-xl rounded-t-xl" />
-        <div className="absolute -bottom-12 left-[38%] w-40 h-80 bg-[#182030]/65 blur-2xl rounded-t-xl" />
-        <div className="absolute -bottom-8 right-[16%] w-48 h-64 bg-[#221d30]/60 blur-2xl rounded-t-xl" />
-        <div className="absolute -bottom-10 right-[2%] w-36 h-72 bg-[#191f2d]/70 blur-xl rounded-t-xl" />
-        <div className="absolute top-[52%] right-[6%] w-72 h-40 bg-amber-400/35 blur-3xl rounded-full" />
-        <div className="absolute top-[48%] left-[2%] w-56 h-24 bg-orange-400/25 blur-3xl rounded-full" />
-      </div>
 
       {/* Main Split Login Card */}
-      <div className="max-w-5xl w-full rounded-[32px] border-2 border-white/90 shadow-[0_24px_70px_rgba(15,23,42,0.55)] overflow-hidden grid md:grid-cols-12 animate-ios-modal">
+      <div className="max-w-5xl w-full rounded-[32px] border-2 border-white/90 shadow-2xl overflow-hidden grid md:grid-cols-12 animate-ios-modal">
         {/* Left Branding Panel (Dark Charcoal) */}
         <div className="md:col-span-5 bg-[#232B33] p-8 sm:p-10 text-white flex flex-col justify-between gap-10">
           <div>
@@ -166,7 +167,7 @@ export function LoginView() {
             <button
               type="button"
               onClick={() => setAuthModalRole('worker')}
-              className="w-full group text-left px-6 py-5 rounded-[28px] border-2 border-[#232B33] text-[#232B33] bg-transparent hover:border-white hover:text-white hover:bg-white/10 focus-visible:border-white focus-visible:text-white focus-visible:outline-none transition-all duration-200 ios-press cursor-pointer flex items-center justify-between gap-4"
+              className="w-full group text-left px-6 py-5 rounded-[28px] border-2 border-[#232B33] text-[#232B33] bg-transparent hover:border-white hover:text-white hover:bg-white/10 focus-visible:border-white focus-visible:text-white focus-visible:outline-none transition-[color,background-color,border-color,transform] duration-200 ios-press cursor-pointer flex items-center justify-between gap-4"
             >
               <div className="flex items-center gap-4">
                 <div className="shrink-0 text-[#232B33] group-hover:text-white group-focus-visible:text-white transition-colors duration-200">
@@ -181,14 +182,14 @@ export function LoginView() {
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-6 h-6 shrink-0 text-[#232B33] group-hover:text-white group-hover:translate-x-1 group-focus-visible:text-white transition-all duration-200" />
+              <ChevronRight className="w-6 h-6 shrink-0 text-[#232B33] group-hover:text-white group-hover:translate-x-1 group-focus-visible:text-white transition-[color,transform] duration-200" />
             </button>
 
             {/* Button: Masuk Sebagai HRD (Dark default -> Pure White on hover) */}
             <button
               type="button"
               onClick={() => setAuthModalRole('hrd')}
-              className="w-full group text-left px-6 py-5 rounded-[28px] border-2 border-[#232B33] text-[#232B33] bg-transparent hover:border-white hover:text-white hover:bg-white/10 focus-visible:border-white focus-visible:text-white focus-visible:outline-none transition-all duration-200 ios-press cursor-pointer flex items-center justify-between gap-4"
+              className="w-full group text-left px-6 py-5 rounded-[28px] border-2 border-[#232B33] text-[#232B33] bg-transparent hover:border-white hover:text-white hover:bg-white/10 focus-visible:border-white focus-visible:text-white focus-visible:outline-none transition-[color,background-color,border-color,transform] duration-200 ios-press cursor-pointer flex items-center justify-between gap-4"
             >
               <div className="flex items-center gap-4">
                 <div className="shrink-0 text-[#232B33] group-hover:text-white group-focus-visible:text-white transition-colors duration-200">
@@ -203,13 +204,13 @@ export function LoginView() {
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-6 h-6 shrink-0 text-[#232B33] group-hover:text-white group-hover:translate-x-1 group-focus-visible:text-white transition-all duration-200" />
+              <ChevronRight className="w-6 h-6 shrink-0 text-[#232B33] group-hover:text-white group-hover:translate-x-1 group-focus-visible:text-white transition-[color,transform] duration-200" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Role-Specific Auth Modal (Masuk, Daftar, Lupa Password) with Blurred Backdrop */}
+      {/* Role-Specific Auth Modal (Masuk, Daftar, Lupa Password) with GPU-Only Dimming Backdrop */}
       {authModalRole && (
         <AuthModal role={authModalRole} onClose={() => setAuthModalRole(null)} />
       )}

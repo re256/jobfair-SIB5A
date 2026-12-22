@@ -136,7 +136,7 @@ function NotchedInput({
     <div className="relative pt-1">
       <div
         style={focused ? INPUT_FOCUS_BORDER : INPUT_IDLE_BORDER}
-        className="relative rounded-[12px] transition-all duration-200"
+        className="relative rounded-[12px] transition-colors duration-150"
       >
         <label
           htmlFor={inputId}
@@ -427,12 +427,12 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 font-sans animate-ios-backdrop"
+      className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 sm:p-6 font-sans animate-ios-backdrop"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={MODAL_GRADIENT_BORDER}
-        className="relative w-full max-w-[430px] min-h-[600px] max-h-[92vh] overflow-y-auto modal-scroll-dark rounded-[30px] px-7 sm:px-9 py-8 text-white shadow-[0_28px_80px_rgba(0,0,0,0.6)] flex flex-col animate-ios-modal"
+        className="relative w-full max-w-[430px] min-h-[600px] max-h-[92vh] overflow-y-auto modal-scroll-dark rounded-[30px] px-7 sm:px-9 py-8 text-white shadow-2xl flex flex-col animate-ios-modal"
       >
         {/* Top Row: Optional Back Button (Forgot mode) + Subtle Close Button */}
         {mode === 'forgot' && forgotStep !== 'done' && (
@@ -528,7 +528,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
                 <div className="pt-1 flex justify-center">
                   <button
                     type="submit"
-                    className="w-48 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-[0_10px_24px_rgba(204,62,95,0.35)] transition-all ios-press cursor-pointer"
+                    className="w-48 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-[#CC3E5F]/25 transition-[filter,transform] duration-150 ios-press cursor-pointer"
                   >
                     Masuk
                   </button>
@@ -549,7 +549,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
                 <button
                   type="button"
                   onClick={() => handleSocialLogin('Google')}
-                  className="w-12 h-12 rounded-xl bg-white hover:bg-slate-100 flex items-center justify-center shadow-md transition-all hover:scale-105 ios-press cursor-pointer"
+                  className="w-12 h-12 rounded-xl bg-white hover:bg-slate-100 flex items-center justify-center shadow-md transition-[background-color,transform] duration-150 hover:scale-105 ios-press cursor-pointer"
                   title="Masuk dengan Google"
                   aria-label="Masuk dengan Google"
                 >
@@ -558,7 +558,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
                 <button
                   type="button"
                   onClick={() => handleSocialLogin('Apple')}
-                  className="w-12 h-12 rounded-xl bg-white hover:bg-slate-100 flex items-center justify-center shadow-md transition-all hover:scale-105 ios-press cursor-pointer"
+                  className="w-12 h-12 rounded-xl bg-white hover:bg-slate-100 flex items-center justify-center shadow-md transition-[background-color,transform] duration-150 hover:scale-105 ios-press cursor-pointer"
                   title="Masuk dengan Apple"
                   aria-label="Masuk dengan Apple"
                 >
@@ -663,7 +663,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
               <div className="pt-2 flex justify-center">
                 <button
                   type="submit"
-                  className="w-48 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-[0_10px_24px_rgba(204,62,95,0.35)] transition-all ios-press cursor-pointer"
+                  className="w-48 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-[#CC3E5F]/25 transition-[filter,transform] duration-150 ios-press cursor-pointer"
                 >
                   Daftar
                 </button>
@@ -726,7 +726,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
                     <div className="flex justify-center">
                       <button
                         type="submit"
-                        className="w-56 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-[0_10px_24px_rgba(204,62,95,0.35)] transition-all ios-press cursor-pointer"
+                        className="w-56 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-[#CC3E5F]/25 transition-[filter,transform] duration-150 ios-press cursor-pointer"
                       >
                         Kirim Kode Verifikasi
                       </button>
@@ -801,7 +801,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
                     <div className="pt-2 flex justify-center">
                       <button
                         type="submit"
-                        className="w-56 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-[0_10px_24px_rgba(204,62,95,0.35)] transition-all ios-press cursor-pointer"
+                        className="w-56 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-[#CC3E5F]/25 transition-[filter,transform] duration-150 ios-press cursor-pointer"
                       >
                         Simpan Password Baru
                       </button>
@@ -837,7 +837,7 @@ export function AuthModal({ role, onClose }: AuthModalProps) {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="w-52 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-[0_10px_24px_rgba(204,62,95,0.35)] transition-all ios-press cursor-pointer"
+                  className="w-52 py-2.5 rounded-[10px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-[#CC3E5F]/25 transition-[filter,transform] duration-150 ios-press cursor-pointer"
                 >
                   Masuk Sekarang
                 </button>
