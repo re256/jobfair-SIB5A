@@ -1126,7 +1126,7 @@ export function VideoCallOverlay() {
       {/* 3. Active Call — Fullscreen View (7.png & 9.png) */}
       {(videoCall.status === 'active' || (role === 'hrd' && videoCall.status === 'ringing')) &&
         isFullscreen && (
-          <div className="animate-ios-backdrop fixed inset-0 z-[60] bg-[#232B33]/94 backdrop-blur-[2px] flex flex-col justify-between p-5 sm:p-8 text-white">
+          <div className="animate-ios-backdrop fixed inset-0 z-[60] bg-[#232B33]/96 flex flex-col justify-between p-5 sm:p-8 text-white">
             {/* Fullscreen Top Header */}
             <div className="w-full max-w-6xl mx-auto flex items-start justify-between gap-4 shrink-0">
               <div className="min-w-0">

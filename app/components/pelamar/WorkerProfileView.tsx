@@ -523,7 +523,7 @@ export function WorkerProfileView({
       {showUploadModal && (
         <div
           onClick={() => setShowUploadModal(false)}
-          className="fixed inset-0 m-0 z-50 bg-slate-900/55 backdrop-blur-md flex items-center justify-center p-4 animate-ios-backdrop"
+          className="fixed inset-0 m-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 animate-ios-backdrop"
         >
           <div
             onClick={(e) => e.stopPropagation()}

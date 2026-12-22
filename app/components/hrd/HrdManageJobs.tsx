@@ -783,11 +783,11 @@ export function HrdManageJobs({
         {viewingApplicant && (
           <div
             onClick={() => setViewingApplicant(null)}
-            className="fixed inset-0 m-0 z-50 bg-slate-900/55 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-ios-backdrop"
+            className="fixed inset-0 m-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 sm:p-6 animate-ios-backdrop"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[660px] max-h-[85vh] p-[2px] rounded-[28px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-[0_24px_70px_rgba(15,23,42,0.45)] flex flex-col animate-ios-modal"
+              className="w-full max-w-[660px] max-h-[85vh] p-[2px] rounded-[28px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-2xl flex flex-col animate-ios-modal"
             >
               <div className="w-full flex-1 min-h-0 rounded-[26px] overflow-hidden flex flex-col bg-transparent">
                 {/* Fixed Dark Charcoal Header */}
@@ -882,11 +882,11 @@ export function HrdManageJobs({
         {rejectingApp && (
           <div
             onClick={closeRejectModal}
-            className="fixed inset-0 m-0 z-50 bg-slate-900/55 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-ios-backdrop"
+            className="fixed inset-0 m-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 sm:p-6 animate-ios-backdrop"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[560px] max-h-[85vh] p-[2px] rounded-[28px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-[0_24px_70px_rgba(15,23,42,0.45)] flex flex-col animate-ios-modal"
+              className="w-full max-w-[560px] max-h-[85vh] p-[2px] rounded-[28px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-2xl flex flex-col animate-ios-modal"
             >
               <div className="w-full flex-1 min-h-0 rounded-[26px] overflow-hidden flex flex-col bg-transparent">
                 {/* Fixed Dark Charcoal Header */}
