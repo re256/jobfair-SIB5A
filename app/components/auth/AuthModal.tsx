@@ -43,6 +43,7 @@ const MODAL_GRADIENT_BORDER: React.CSSProperties = {
 
 const INPUT_FOCUS_BORDER: React.CSSProperties = {
   border: '1.5px solid transparent',
+  backgroundColor: '#232B33',
   backgroundImage:
     'linear-gradient(#232B33, #232B33), linear-gradient(90deg, #DF6A50, #CC3E5F, #B5186B)',
   backgroundOrigin: 'border-box',
@@ -140,7 +141,7 @@ function NotchedInput({
       >
         <label
           htmlFor={inputId}
-          className={`absolute -top-2.5 left-3.5 px-1.5 bg-[#232B33] text-[11px] font-medium leading-none transition-colors select-none pointer-events-none ${
+          className={`absolute -top-2.5 left-3.5 z-10 px-1.5 bg-[#232B33] text-[11px] font-medium leading-none transition-colors select-none pointer-events-none ${
             focused ? 'text-white' : 'text-slate-400'
           }`}
         >
@@ -156,7 +157,7 @@ function NotchedInput({
           placeholder={placeholder}
           autoComplete={autoComplete}
           maxLength={maxLength}
-          className={`w-full bg-transparent text-white text-sm font-sans placeholder:text-slate-500/80 px-4 py-3 rounded-[11px] focus:outline-none ${
+          className={`auth-dark-input w-full bg-[#232B33] text-white text-sm font-sans placeholder:text-slate-500/80 px-4 py-3 rounded-[10.5px] focus:outline-none ${
             isPassword ? 'pr-11' : ''
           }`}
         />
@@ -164,7 +165,7 @@ function NotchedInput({
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
             aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
           >
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

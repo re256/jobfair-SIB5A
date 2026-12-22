@@ -257,6 +257,32 @@ body {
     opacity 200ms var(--ios-fluid);
 }
 
+/* Dark auth inputs: prevent browser autofill/preview from flashing white */
+.auth-dark-input {
+  color-scheme: dark;
+  background-color: #232b33;
+  color: #ffffff;
+  caret-color: #ffffff;
+}
+
+.auth-dark-input:-webkit-autofill,
+.auth-dark-input:-webkit-autofill:hover,
+.auth-dark-input:-webkit-autofill:focus,
+.auth-dark-input:-webkit-autofill:active,
+.auth-dark-input:autofill {
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0 1000px #232b33 inset !important;
+  box-shadow: 0 0 0 1000px #232b33 inset !important;
+  background-color: #232b33 !important;
+  caret-color: #ffffff !important;
+  transition: background-color 99999s ease-in-out 0s, color 99999s ease-in-out 0s;
+}
+
+.auth-dark-input::-ms-reveal,
+.auth-dark-input::-ms-clear {
+  display: none;
+}
+
 /* Accessibility: respect user Reduce Motion preference (Apple HIG) */
 @media (prefers-reduced-motion: reduce) {
   .animate-ios-backdrop,
