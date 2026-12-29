@@ -82,6 +82,8 @@ interface JobFairContextValue {
 
   handleApplyJob: (jobId: string) => void;
   handleSendMessage: (appId: string, sender: UserRole, text: string) => void;
+  getUnreadChatCount: (appId: string, role: UserRole) => number;
+  markChatAsRead: (appId: string, role: UserRole) => void;
   handleUpdateApplicationStatus: (
     appId: string,
     status: ApplicationStatus,
@@ -109,6 +111,12 @@ export function JobFairProvider({ children }: { children: React.ReactNode }) {
   const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
   const [workerProfile, setWorkerProfile] = useState<WorkerProfile>(INITIAL_WORKER_PROFILE);
   const [applications, setApplications] = useState<Application[]>(INITIAL_APPLICATIONS);
+  const [readIncomingByRole, setReadIncomingByRole] = useState<
+    Record<UserRole, Record<string, number>>
+  >({
+    worker: {},
+    hrd: {},
+  });
 
   // Video Call Shared State (Triggered by HRD -> Received by Worker)
   const [videoCall, setVideoCall] = useState<VideoCallState>({
@@ -195,11 +203,33 @@ export function JobFairProvider({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  // Combined Companies List (HRD's live company + other dummy companies)
-  const allCompanies = useMemo<Company[]>(
-    () => [hrdCompany, ...OTHER_COMPANIES],
-    [hrdCompany]
+  // Profile Completeness Checks
+  const isWorkerProfileComplete = Boolean(
+    workerProfile.name.trim() &&
+      workerProfile.birthPlaceDate.trim() &&
+      workerProfile.address.trim() &&
+      workerProfile.email.trim() &&
+      workerProfile.phone.trim() &&
+      workerProfile.documents.cv.trim()
   );
+
+  const isCompanyProfileComplete = Boolean(
+    hrdCompany.name.trim() &&
+      hrdCompany.email.trim() &&
+      hrdCompany.industry.trim() &&
+      hrdCompany.address.trim() &&
+      hrdCompany.phone.trim() &&
+      hrdCompany.website.trim() &&
+      hrdCompany.description.trim()
+  );
+
+  // Public Companies List (only expose HRD's company once its profile is completed or it has posted jobs)
+  const allCompanies = useMemo<Company[]>(() => {
+    const hasHrdListing =
+      isCompanyProfileComplete ||
+      (hrdCompany.name.trim() !== '' && jobs.some((j) => j.companyId === hrdCompany.id));
+    return hasHrdListing ? [hrdCompany, ...OTHER_COMPANIES] : [...OTHER_COMPANIES];
+  }, [hrdCompany, isCompanyProfileComplete, jobs]);
 
   // Lookups
   const getApplicantById = useCallback(
@@ -218,25 +248,6 @@ export function JobFairProvider({ children }: { children: React.ReactNode }) {
   const getJobById = useCallback(
     (id: string): Job | undefined => jobs.find((j) => j.id === id),
     [jobs]
-  );
-
-  // Profile Completeness Checks
-  const isWorkerProfileComplete = Boolean(
-    workerProfile.name.trim() &&
-      workerProfile.birthPlaceDate.trim() &&
-      workerProfile.address.trim() &&
-      workerProfile.email.trim() &&
-      workerProfile.phone.trim() &&
-      workerProfile.documents.cv.trim()
-  );
-
-  const isCompanyProfileComplete = Boolean(
-    hrdCompany.name.trim() &&
-      hrdCompany.email.trim() &&
-      hrdCompany.industry.trim() &&
-      hrdCompany.address.trim() &&
-      hrdCompany.phone.trim() &&
-      hrdCompany.website.trim()
   );
 
   // Shared Actions (Two-Way)
@@ -298,6 +309,36 @@ export function JobFairProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const getUnreadChatCount = useCallback(
+    (appId: string, role: UserRole): number => {
+      const app = applications.find((a) => a.id === appId);
+      if (!app) return 0;
+      const incomingCount = app.messages.filter((m) => m.sender !== role).length;
+      const seenCount = readIncomingByRole[role][appId] ?? 0;
+      return Math.max(0, incomingCount - seenCount);
+    },
+    [applications, readIncomingByRole]
+  );
+
+  const markChatAsRead = useCallback(
+    (appId: string, role: UserRole) => {
+      const app = applications.find((a) => a.id === appId);
+      if (!app) return;
+      const incomingCount = app.messages.filter((m) => m.sender !== role).length;
+      setReadIncomingByRole((prev) => {
+        if ((prev[role][appId] ?? 0) === incomingCount) return prev;
+        return {
+          ...prev,
+          [role]: {
+            ...prev[role],
+            [appId]: incomingCount,
+          },
+        };
+      });
+    },
+    [applications]
+  );
+
   const handleUpdateApplicationStatus = useCallback(
     (appId: string, status: ApplicationStatus, rejectionReason = '') => {
       setApplications((prev) =>
@@ -348,10 +389,7 @@ export function JobFairProvider({ children }: { children: React.ReactNode }) {
         pinnedForAll: null,
         pinBroadcastVersion: 0,
       });
-      showToast(
-        `Memanggil ${applicant.name}... Ganti akun ke Pelamar untuk melihat panggilan masuk!`,
-        'info'
-      );
+      showToast(`Memanggil ${applicant.name}... Menunggu pelamar menerima panggilan.`, 'info');
     },
     [getApplicantById, getJobById, hrdCompany.name, showToast]
   );
@@ -433,6 +471,8 @@ export function JobFairProvider({ children }: { children: React.ReactNode }) {
     showToast,
     handleApplyJob,
     handleSendMessage,
+    getUnreadChatCount,
+    markChatAsRead,
     handleUpdateApplicationStatus,
     handleToggleShortlist,
     handleStartVideoCall,

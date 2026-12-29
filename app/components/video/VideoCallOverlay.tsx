@@ -24,12 +24,9 @@ import type { VideoCallParticipant } from '@/app/types/jobfair';
 type FullscreenStageMode = 'spotlight' | 'grid' | 'minimized-pip';
 type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
-const CALL_CARD_GRADIENT_BORDER: React.CSSProperties = {
-  border: '2px solid transparent',
-  backgroundImage:
-    'linear-gradient(#232B33, #232B33), linear-gradient(90deg, #DF6A50, #CC3E5F, #B5186B)',
-  backgroundOrigin: 'border-box',
-  backgroundClip: 'padding-box, border-box',
+const CALL_CARD_SURFACE: React.CSSProperties = {
+  border: '2px solid #DF6A50',
+  backgroundColor: '#232B33',
 };
 
 type VoiceBands = [number, number, number, number, number];
@@ -90,6 +87,9 @@ function useSelfVoiceBands(enabled: boolean): VoiceBands {
           return;
         }
         audioCtx = new AudioContextCtor();
+        if (audioCtx.state === 'suspended') {
+          void audioCtx.resume().catch(() => {});
+        }
         const source = audioCtx.createMediaStreamSource(stream);
         const analyser = audioCtx.createAnalyser();
         analyser.fftSize = 64;
@@ -132,6 +132,97 @@ function useSelfVoiceBands(enabled: boolean): VoiceBands {
   }, [enabled]);
 
   return enabled ? bands : ZERO_BANDS;
+}
+
+function useSelfCameraStream(
+  enabled: boolean,
+  onUnavailable?: () => void
+): MediaStream | null {
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const onUnavailableRef = useRef(onUnavailable);
+
+  useEffect(() => {
+    onUnavailableRef.current = onUnavailable;
+  }, [onUnavailable]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    let cancelled = false;
+    let activeStream: MediaStream | null = null;
+
+    const startCamera = async () => {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        if (!cancelled) {
+          onUnavailableRef.current?.();
+        }
+        return;
+      }
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+        if (cancelled) {
+          activeStream.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
+        setStream(activeStream);
+      } catch {
+        if (!cancelled) {
+          setStream(null);
+          onUnavailableRef.current?.();
+        }
+      }
+    };
+
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      if (activeStream) {
+        activeStream.getTracks().forEach((tr) => tr.stop());
+      }
+    };
+  }, [enabled]);
+
+  return enabled && stream?.active ? stream : null;
+}
+
+function LiveCameraFeed({
+  stream,
+  mirrored = true,
+}: {
+  stream: MediaStream;
+  mirrored?: boolean;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    videoEl.srcObject = stream;
+    void videoEl.play().catch(() => {});
+    return () => {
+      videoEl.srcObject = null;
+    };
+  }, [stream]);
+
+  return (
+    <div className="absolute inset-0 rounded-[inherit] overflow-hidden pointer-events-none">
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        className={`w-full h-full object-cover ${mirrored ? '-scale-x-100' : ''}`}
+      />
+    </div>
+  );
 }
 
 function useRemoteVoiceBands(enabled: boolean): VoiceBands {
@@ -273,7 +364,7 @@ function ParticipantAvatar({
   return (
     <div className="flex flex-col items-center justify-center shrink-0">
       <div
-        className="rounded-full p-[2px] bg-gradient-to-br from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-[0_8px_24px_rgba(181,24,107,0.3)] flex items-center justify-center overflow-hidden transition-all"
+        className="rounded-full p-[2px] bg-[#DF6A50] shadow-md flex items-center justify-center overflow-hidden transition-all"
         style={{ width: `${sizePx}px`, height: `${sizePx}px` }}
       >
         {avatarUrl ? (
@@ -284,7 +375,7 @@ function ParticipantAvatar({
             className="w-full h-full rounded-full object-cover bg-[#232B33]"
           />
         ) : (
-          <div className="w-full h-full rounded-full bg-gradient-to-br from-[#DF6A50] via-[#CC3E5F] to-[#B5186B]" />
+          <div className="w-full h-full rounded-full bg-[#DF6A50]" />
         )}
       </div>
       <div className={compactWave ? 'mt-1.5' : 'mt-2.5'}>
@@ -320,6 +411,7 @@ export function VideoCallOverlay() {
     handlePinForAll,
     handleAcceptVideoCall,
     handleEndVideoCall,
+    showToast,
   } = useJobFair();
 
   const role: VideoCallParticipant = pathname?.startsWith('/dashboard/hrd') ? 'hrd' : 'worker';
@@ -329,6 +421,9 @@ export function VideoCallOverlay() {
   const isCallInSession =
     videoCall.status === 'active' || (role === 'hrd' && videoCall.status === 'ringing');
   const selfVoiceBands = useSelfVoiceBands(isCallInSession && micOn);
+  const selfCameraStream = useSelfCameraStream(isCallInSession && camOn, () => {
+    showToast('Kamera tidak tersedia atau izin ditolak — menampilkan foto profil.', 'info');
+  });
   const remoteVoiceBands = useRemoteVoiceBands(videoCall.status === 'active' && speakerOn);
 
   const [stageMode, setStageMode] = useState<FullscreenStageMode>('spotlight');
@@ -645,13 +740,13 @@ export function VideoCallOverlay() {
           compact ? 'gap-2 px-2.5 py-1.5' : 'gap-3 px-3.5 py-2'
         }`}
       >
-        {/* 1. Speaker (Coral-magenta gradient when ON, gray when OFF) */}
+        {/* 1. Speaker (Solid orange when ON, gray when OFF) */}
         <button
           type="button"
           onClick={() => setSpeakerOn((v) => !v)}
           className={`${btnClass} rounded-full flex items-center justify-center text-white transition-all ios-press cursor-pointer ${
             speakerOn
-              ? 'bg-gradient-to-br from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 shadow-sm'
+              ? 'bg-[#DF6A50] hover:bg-[#C8563D] shadow-sm'
               : 'bg-[#7F848A] hover:bg-[#93989F]'
           }`}
           title={speakerOn ? 'Matikan speaker' : 'Nyalakan speaker'}
@@ -660,13 +755,13 @@ export function VideoCallOverlay() {
           {speakerOn ? <Volume2 className={iconClass} /> : <VolumeX className={iconClass} />}
         </button>
 
-        {/* 2. Camera (Coral-magenta gradient when ON, gray when OFF) */}
+        {/* 2. Camera (Solid orange when ON, gray when OFF) */}
         <button
           type="button"
           onClick={() => setCamOn((v) => !v)}
           className={`${btnClass} rounded-full flex items-center justify-center text-white transition-all ios-press cursor-pointer ${
             camOn
-              ? 'bg-gradient-to-br from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 shadow-sm'
+              ? 'bg-[#DF6A50] hover:bg-[#C8563D] shadow-sm'
               : 'bg-[#7F848A] hover:bg-[#93989F]'
           }`}
           title={camOn ? 'Matikan kamera' : 'Nyalakan kamera'}
@@ -675,13 +770,13 @@ export function VideoCallOverlay() {
           {camOn ? <Video className={iconClass} /> : <VideoOff className={iconClass} />}
         </button>
 
-        {/* 3. Microphone (Coral-magenta gradient when ON, gray when OFF) */}
+        {/* 3. Microphone (Solid orange when ON, gray when OFF) */}
         <button
           type="button"
           onClick={() => setMicOn((v) => !v)}
           className={`${btnClass} rounded-full flex items-center justify-center text-white transition-all ios-press cursor-pointer ${
             micOn
-              ? 'bg-gradient-to-br from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] hover:brightness-110 shadow-sm'
+              ? 'bg-[#DF6A50] hover:bg-[#C8563D] shadow-sm'
               : 'bg-[#7F848A] hover:bg-[#93989F]'
           }`}
           title={micOn ? 'Matikan mikrofon' : 'Nyalakan mikrofon'}
@@ -728,7 +823,7 @@ export function VideoCallOverlay() {
           <div
             title={globalPinned && !localPinned ? 'Disematkan untuk semua' : 'Disematkan'}
             aria-label={globalPinned && !localPinned ? 'Disematkan untuk semua' : 'Disematkan'}
-            className={`${badgeSize} rounded-full bg-gradient-to-br from-[#DF6A50] to-[#B5186B] text-white flex items-center justify-center shadow-md`}
+            className={`${badgeSize} rounded-full bg-[#DF6A50] text-white flex items-center justify-center shadow-md`}
           >
             <Pin className={iconSize} />
           </div>
@@ -737,7 +832,7 @@ export function VideoCallOverlay() {
           <div
             title="Mikrofon dimatikan"
             aria-label="Mikrofon dimatikan"
-            className={`${badgeSize} rounded-full bg-gradient-to-br from-[#DF6A50] to-[#B5186B] text-white flex items-center justify-center shadow-md`}
+            className={`${badgeSize} rounded-full bg-[#DF6A50] text-white flex items-center justify-center shadow-md`}
           >
             <MicOff className={iconSize} />
           </div>
@@ -746,7 +841,7 @@ export function VideoCallOverlay() {
           <div
             title="Kamera dimatikan"
             aria-label="Kamera dimatikan"
-            className={`${badgeSize} rounded-full bg-gradient-to-br from-[#DF6A50] to-[#B5186B] text-white flex items-center justify-center shadow-md`}
+            className={`${badgeSize} rounded-full bg-[#DF6A50] text-white flex items-center justify-center shadow-md`}
           >
             <VideoOff className={iconSize} />
           </div>
@@ -784,7 +879,7 @@ export function VideoCallOverlay() {
           }}
           className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             stageMode === 'grid'
-              ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white'
+              ? 'bg-[#DF6A50] text-white'
               : 'text-white hover:bg-[#7F848A]/85'
           }`}
           title={stageMode === 'grid' ? 'Kembali ke tampilan Sorotan' : 'Tampilkan dalam bentuk kotak'}
@@ -824,7 +919,7 @@ export function VideoCallOverlay() {
               }}
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                 pinnedActive
-                  ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white'
+                  ? 'bg-[#DF6A50] text-white'
                   : 'text-white hover:bg-[#7F848A]/85'
               }`}
               title={
@@ -846,7 +941,7 @@ export function VideoCallOverlay() {
             {/* HRD-Only Pin Scope Popover: always exactly 2 contextual options */}
             {role === 'hrd' && menuOpen && (
               <div
-                style={CALL_CARD_GRADIENT_BORDER}
+                style={CALL_CARD_SURFACE}
                 className="animate-ios-popover-up absolute bottom-full right-0 mb-2.5 w-60 rounded-2xl shadow-2xl p-1.5 z-30 text-left"
               >
                 {!isHrdAnyPinned ? (
@@ -864,7 +959,7 @@ export function VideoCallOverlay() {
                       onClick={handleHrdPinForAll}
                       className="w-full px-2.5 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 flex items-center gap-2 transition-colors cursor-pointer"
                     >
-                      <Users className="w-3.5 h-3.5 text-[#CC3E5F] shrink-0" />
+                      <Users className="w-3.5 h-3.5 text-[#DF6A50] shrink-0" />
                       <span>Sematkan untuk semua</span>
                     </button>
                   </>
@@ -885,14 +980,14 @@ export function VideoCallOverlay() {
                         onClick={handleHrdPinForAll}
                         className="w-full px-2.5 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 flex items-center gap-2 transition-colors cursor-pointer"
                       >
-                        <Users className="w-3.5 h-3.5 text-[#CC3E5F] shrink-0" />
+                        <Users className="w-3.5 h-3.5 text-[#DF6A50] shrink-0" />
                         <span>Sematkan untuk semua</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={handleHrdUnpin}
-                      className="w-full px-2.5 py-2 rounded-xl text-xs font-medium text-rose-300 hover:bg-white/10 flex items-center gap-2 transition-colors cursor-pointer"
+                      className="w-full px-2.5 py-2 rounded-xl text-xs font-medium text-red-300 hover:bg-white/10 flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <PinOff className="w-3.5 h-3.5 shrink-0" />
                       <span>Lepaskan sematan</span>
@@ -920,7 +1015,7 @@ export function VideoCallOverlay() {
       {role === 'worker' && videoCall.status === 'ringing' && (
         <div className="fixed top-5 inset-x-0 z-[60] flex justify-center px-3 pointer-events-none">
           <div
-            style={CALL_CARD_GRADIENT_BORDER}
+            style={CALL_CARD_SURFACE}
             className="pointer-events-auto animate-ios-island w-full max-w-[470px] rounded-full px-3 py-2.5 flex items-center gap-3.5 text-white shadow-[0_16px_42px_rgba(15,23,42,0.45)]"
           >
             {/* Left Company Avatar Circle */}
@@ -976,7 +1071,7 @@ export function VideoCallOverlay() {
           <div
             ref={popupRef}
             style={{
-              ...CALL_CARD_GRADIENT_BORDER,
+              ...CALL_CARD_SURFACE,
               ...(popupBox.x !== null && popupBox.y !== null
                 ? { left: `${popupBox.x}px`, top: `${popupBox.y}px` }
                 : {}),
@@ -1052,7 +1147,7 @@ export function VideoCallOverlay() {
                   <button
                     type="button"
                     onClick={() => router.push('/dashboard/pelamar')}
-                    className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#DF6A50] to-[#B5186B] hover:brightness-110 text-[11px] font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#DF6A50] hover:bg-[#C8563D] text-[11px] font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowLeftRight className="w-3 h-3" />
                     Sisi Pelamar
@@ -1078,35 +1173,49 @@ export function VideoCallOverlay() {
             >
               {[remoteRole, selfRole].map((participant) => {
                 const label = getParticipantLabel(participant);
+                const hasLiveCamera = participant === selfRole && Boolean(selfCameraStream);
 
                 return (
                   <div
                     key={participant}
                     className="relative rounded-[20px] border border-white/55 bg-[#232B33] flex flex-col items-center justify-center px-3 py-3 text-center overflow-hidden min-h-0"
                   >
+                    {hasLiveCamera && selfCameraStream && (
+                      <LiveCameraFeed stream={selfCameraStream} />
+                    )}
+
                     {/* Top-right Status Badges (Mute / Off-cam; no pin badge in windowed popup) */}
                     {renderTopRightStatusBadges(participant, { showPin: false, compact: isCompactWindow })}
 
-                    <ParticipantAvatar
-                      sizePx={windowAvatarSize}
-                      avatarUrl={getParticipantAvatar(participant)}
-                      alt={label}
-                      bands={getParticipantVoiceBands(participant)}
-                      compactWave={windowAvatarSize < 74}
-                    />
+                    {hasLiveCamera ? (
+                      <div className="absolute bottom-2.5 left-2.5 z-20 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#232B33]/80 text-white shadow-sm">
+                        <span className="font-bold text-xs leading-none">{label}</span>
+                        <VoiceFrequencyDots bands={getParticipantVoiceBands(participant)} compact />
+                      </div>
+                    ) : (
+                      <>
+                        <ParticipantAvatar
+                          sizePx={windowAvatarSize}
+                          avatarUrl={getParticipantAvatar(participant)}
+                          alt={label}
+                          bands={getParticipantVoiceBands(participant)}
+                          compactWave={windowAvatarSize < 74}
+                        />
 
-                    <div
-                      className={`font-extrabold text-white leading-tight line-clamp-2 mt-2 ${
-                        isCompactWindow ? 'text-xs' : 'text-base sm:text-lg'
-                      }`}
-                    >
-                      {label}
-                    </div>
-                    {participant === remoteRole &&
-                      role === 'hrd' &&
-                      videoCall.status === 'ringing' && (
-                        <div className="text-[11px] text-white/60 mt-0.5">Berdering...</div>
-                      )}
+                        <div
+                          className={`font-extrabold text-white leading-tight line-clamp-2 mt-2 ${
+                            isCompactWindow ? 'text-xs' : 'text-base sm:text-lg'
+                          }`}
+                        >
+                          {label}
+                        </div>
+                        {participant === remoteRole &&
+                          role === 'hrd' &&
+                          videoCall.status === 'ringing' && (
+                            <div className="text-[11px] text-white/60 mt-0.5">Berdering...</div>
+                          )}
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -1153,7 +1262,7 @@ export function VideoCallOverlay() {
                   <button
                     type="button"
                     onClick={() => router.push('/dashboard/pelamar')}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#DF6A50] to-[#B5186B] hover:brightness-110 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-3.5 py-2 rounded-xl bg-[#DF6A50] hover:bg-[#C8563D] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" />
                     Buka Sisi Pelamar untuk Terima
@@ -1181,31 +1290,48 @@ export function VideoCallOverlay() {
                 <div className="w-full h-full max-h-[540px] grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {[remoteRole, selfRole].map((participant) => {
                     const label = getParticipantLabel(participant);
+                    const hasLiveCamera = participant === selfRole && Boolean(selfCameraStream);
                     return (
                       <div
                         key={participant}
                         className="group relative rounded-[24px] border border-white/60 bg-[#232B33] flex flex-col items-center justify-center p-6 text-center shadow-2xl"
                       >
+                        {hasLiveCamera && selfCameraStream && (
+                          <LiveCameraFeed stream={selfCameraStream} />
+                        )}
+
                         {renderTopRightStatusBadges(participant)}
 
-                        <ParticipantAvatar
-                          sizePx={136}
-                          avatarUrl={getParticipantAvatar(participant)}
-                          alt={label}
-                          bands={getParticipantVoiceBands(participant)}
-                        />
+                        {hasLiveCamera ? (
+                          <div className="absolute bottom-4 left-4 z-20 inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#232B33]/80 text-white shadow-sm">
+                            <span className="text-sm font-bold leading-none">{label}</span>
+                            <VoiceFrequencyDots
+                              bands={getParticipantVoiceBands(participant)}
+                              compact
+                            />
+                          </div>
+                        ) : (
+                          <>
+                            <ParticipantAvatar
+                              sizePx={136}
+                              avatarUrl={getParticipantAvatar(participant)}
+                              alt={label}
+                              bands={getParticipantVoiceBands(participant)}
+                            />
 
-                        <div className="text-xl sm:text-2xl font-extrabold text-white mt-3">
-                          {label}
-                        </div>
-                        {participant === remoteRole &&
-                          role === 'hrd' &&
-                          videoCall.status === 'ringing' && (
-                            <div className="text-xs text-white/60 mt-1">Berdering...</div>
-                          )}
+                            <div className="text-xl sm:text-2xl font-extrabold text-white mt-3">
+                              {label}
+                            </div>
+                            {participant === remoteRole &&
+                              role === 'hrd' &&
+                              videoCall.status === 'ringing' && (
+                                <div className="text-xs text-white/60 mt-1">Berdering...</div>
+                              )}
+                          </>
+                        )}
 
                         {/* Hover Action Pill (ONLY renders on "Anda", includes Grid + Minimize + Pin) */}
-                        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20">
+                        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30">
                           {renderTileActionPill(participant)}
                         </div>
                       </div>
@@ -1216,32 +1342,62 @@ export function VideoCallOverlay() {
                 /* Spotlight View with Overlapping PiP Card OR Minimized PiP Pill (crop_bl, crop_b2, crop_b4) */
                 <div className="relative w-full max-w-4xl h-full max-h-[520px] flex items-center justify-center">
                   {/* Main Large Spotlight Tile */}
-                  <div className="group relative w-full h-full rounded-[24px] border border-white/60 bg-[#232B33] flex flex-col items-center justify-center p-8 text-center shadow-2xl">
-                    {renderTopRightStatusBadges(mainParticipant)}
+                  {(() => {
+                    const mainHasLiveCamera =
+                      mainParticipant === selfRole && Boolean(selfCameraStream);
+                    return (
+                      <div className="group relative w-full h-full rounded-[24px] border border-white/60 bg-[#232B33] flex flex-col items-center justify-center p-8 text-center shadow-2xl">
+                        {mainHasLiveCamera && selfCameraStream && (
+                          <LiveCameraFeed stream={selfCameraStream} />
+                        )}
 
-                    <div className="relative flex flex-col items-center justify-center">
-                      <ParticipantAvatar
-                        sizePx={148}
-                        avatarUrl={getParticipantAvatar(mainParticipant)}
-                        alt={getParticipantLabel(mainParticipant)}
-                        bands={getParticipantVoiceBands(mainParticipant)}
-                      />
+                        {renderTopRightStatusBadges(mainParticipant)}
 
-                      {/* Feature Navbar centered over avatar — ONLY renders when mainParticipant === selfRole ("Anda") */}
-                      <div className="absolute top-0 left-0 right-0 h-[148px] flex items-center justify-center z-30">
-                        {renderTileActionPill(mainParticipant)}
+                        {mainHasLiveCamera ? (
+                          <>
+                            <div className="absolute bottom-5 left-5 z-20 inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#232B33]/80 text-white shadow-sm">
+                              <span className="text-sm font-bold leading-none">
+                                {getParticipantLabel(mainParticipant)}
+                              </span>
+                              <VoiceFrequencyDots
+                                bands={getParticipantVoiceBands(mainParticipant)}
+                                compact
+                              />
+                            </div>
+                            {/* Feature Navbar near bottom-center over live video — ONLY renders when mainParticipant === selfRole ("Anda") */}
+                            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30">
+                              {renderTileActionPill(mainParticipant)}
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="relative flex flex-col items-center justify-center">
+                              <ParticipantAvatar
+                                sizePx={148}
+                                avatarUrl={getParticipantAvatar(mainParticipant)}
+                                alt={getParticipantLabel(mainParticipant)}
+                                bands={getParticipantVoiceBands(mainParticipant)}
+                              />
+
+                              {/* Feature Navbar centered over avatar — ONLY renders when mainParticipant === selfRole ("Anda") */}
+                              <div className="absolute top-0 left-0 right-0 h-[148px] flex items-center justify-center z-30">
+                                {renderTileActionPill(mainParticipant)}
+                              </div>
+                            </div>
+
+                            <div className="text-2xl sm:text-3xl font-extrabold text-white mt-3">
+                              {getParticipantLabel(mainParticipant)}
+                            </div>
+                            {mainParticipant === remoteRole &&
+                              role === 'hrd' &&
+                              videoCall.status === 'ringing' && (
+                                <div className="text-xs text-white/60 mt-1">Berdering...</div>
+                              )}
+                          </>
+                        )}
                       </div>
-                    </div>
-
-                    <div className="text-2xl sm:text-3xl font-extrabold text-white mt-3">
-                      {getParticipantLabel(mainParticipant)}
-                    </div>
-                    {mainParticipant === remoteRole &&
-                      role === 'hrd' &&
-                      videoCall.status === 'ringing' && (
-                        <div className="text-xs text-white/60 mt-1">Berdering...</div>
-                      )}
-                  </div>
+                    );
+                  })()}
 
                   {/* Secondary PiP Card OR Minimized Pill (freely draggable anywhere in fullscreen) */}
                   {stageMode === 'minimized-pip' ? (
@@ -1269,38 +1425,65 @@ export function VideoCallOverlay() {
                         <Maximize2 className="w-4 h-4" />
                       </button>
                     </div>
-                  ) : (
-                    <div
-                      ref={pipRef}
-                      onPointerDown={startMovePip}
-                      style={pipPos ? { left: `${pipPos.x}px`, top: `${pipPos.y}px` } : undefined}
-                      className={`group ${
-                        pipPos ? 'fixed z-[70]' : 'absolute -right-2 sm:-right-8 -bottom-5 sm:-bottom-6 z-20'
-                      } w-[195px] sm:w-[245px] h-[132px] sm:h-[158px] rounded-[18px] border border-white/65 bg-[#232B33] flex flex-col items-center justify-center px-3 py-3 text-center shadow-[0_18px_40px_rgba(0,0,0,0.45)] cursor-grab active:cursor-grabbing select-none`}
-                      title="Tarik untuk memindahkan posisi"
-                    >
-                      {renderTopRightStatusBadges(pipParticipant, { compact: true })}
+                  ) : (() => {
+                    const pipHasLiveCamera =
+                      pipParticipant === selfRole && Boolean(selfCameraStream);
+                    return (
+                      <div
+                        ref={pipRef}
+                        onPointerDown={startMovePip}
+                        style={pipPos ? { left: `${pipPos.x}px`, top: `${pipPos.y}px` } : undefined}
+                        className={`group ${
+                          pipPos ? 'fixed z-[70]' : 'absolute -right-2 sm:-right-8 -bottom-5 sm:-bottom-6 z-20'
+                        } w-[195px] sm:w-[245px] h-[132px] sm:h-[158px] rounded-[18px] border border-white/65 bg-[#232B33] flex flex-col items-center justify-center px-3 py-3 text-center shadow-[0_18px_40px_rgba(0,0,0,0.45)] cursor-grab active:cursor-grabbing select-none`}
+                        title="Tarik untuk memindahkan posisi"
+                      >
+                        {pipHasLiveCamera && selfCameraStream && (
+                          <LiveCameraFeed stream={selfCameraStream} />
+                        )}
 
-                      <div className="relative flex flex-col items-center justify-center">
-                        <ParticipantAvatar
-                          sizePx={62}
-                          avatarUrl={getParticipantAvatar(pipParticipant)}
-                          alt={getParticipantLabel(pipParticipant)}
-                          bands={getParticipantVoiceBands(pipParticipant)}
-                          compactWave
-                        />
+                        {renderTopRightStatusBadges(pipParticipant, { compact: true })}
 
-                        {/* Centered Floating 3-Button Action Pill on Hover (ONLY renders on "Anda") */}
-                        <div className="absolute top-0 left-0 right-0 h-[62px] flex items-center justify-center z-30">
-                          {renderTileActionPill(pipParticipant)}
-                        </div>
+                        {pipHasLiveCamera ? (
+                          <>
+                            <div className="relative z-30">
+                              {renderTileActionPill(pipParticipant)}
+                            </div>
+                            <div className="absolute bottom-2 left-2 z-20 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#232B33]/80 text-white shadow-sm">
+                              <span className="text-[11px] font-bold leading-none">
+                                {getParticipantLabel(pipParticipant)}
+                              </span>
+                              <VoiceFrequencyDots
+                                bands={getParticipantVoiceBands(pipParticipant)}
+                                compact
+                              />
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="relative flex flex-col items-center justify-center">
+                              <ParticipantAvatar
+                                sizePx={62}
+                                avatarUrl={getParticipantAvatar(pipParticipant)}
+                                alt={getParticipantLabel(pipParticipant)}
+                                bands={getParticipantVoiceBands(pipParticipant)}
+                                compactWave
+                              />
+
+                              {/* Centered Floating 3-Button Action Pill on Hover (ONLY renders on "Anda") */}
+                              <div className="absolute top-0 left-0 right-0 h-[62px] flex items-center justify-center z-30">
+                                {renderTileActionPill(pipParticipant)}
+                              </div>
+                            </div>
+
+                            <div className="text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5">
+                              {getParticipantLabel(pipParticipant)}
+                            </div>
+                          </>
+                        )}
                       </div>
-
-                      <div className="text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5">
-                        {getParticipantLabel(pipParticipant)}
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               )}
             </div>

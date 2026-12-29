@@ -20,6 +20,8 @@ export default function HrdDashboardPage() {
     handleUpdateApplicationStatus,
     handleToggleShortlist,
     handleSendMessage,
+    getUnreadChatCount,
+    markChatAsRead,
     handleStartVideoCall,
     showToast,
   } = useJobFair();
@@ -38,6 +40,8 @@ export default function HrdDashboardPage() {
             onUpdateStatus={handleUpdateApplicationStatus}
             onToggleShortlist={handleToggleShortlist}
             onSendMessage={(appId, text) => handleSendMessage(appId, 'hrd', text)}
+            getUnreadCount={(appId) => getUnreadChatCount(appId, 'hrd')}
+            onMarkChatRead={(appId) => markChatAsRead(appId, 'hrd')}
             onStartVideoCall={handleStartVideoCall}
             showToast={showToast}
             goToCompanyProfile={() => setHrdTab('profile')}

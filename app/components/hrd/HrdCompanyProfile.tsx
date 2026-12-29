@@ -27,7 +27,15 @@ interface HrdCompanyProfileProps {
   showToast: (message: string, type?: ToastType) => void;
 }
 
-type CompanyTextField = 'name' | 'email' | 'industry' | 'phone' | 'website' | 'address';
+type CompanyTextField =
+  | 'name'
+  | 'email'
+  | 'industry'
+  | 'phone'
+  | 'website'
+  | 'address'
+  | 'description';
+type CompanyDraft = Record<CompanyTextField, string>;
 type UploadMode = 'drop' | 'picker';
 type FileLayoutMode = 'grid' | 'list' | 'compact';
 
@@ -38,22 +46,6 @@ interface StagedUploadFile {
   sizeLabel: string;
   url: string;
 }
-
-const GRADIENT_CARD_BORDER: React.CSSProperties = {
-  border: '2px solid transparent',
-  backgroundImage:
-    'linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #DF6A50, #B5186B)',
-  backgroundOrigin: 'border-box',
-  backgroundClip: 'padding-box, border-box',
-};
-
-const GRADIENT_PILL_BORDER: React.CSSProperties = {
-  border: '1.5px solid transparent',
-  backgroundImage:
-    'linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #DF6A50, #B5186B)',
-  backgroundOrigin: 'border-box',
-  backgroundClip: 'padding-box, border-box',
-};
 
 function detectAssetType(fileName: string): DocumentAssetType {
   const lower = fileName.toLowerCase();
@@ -75,6 +67,49 @@ export function HrdCompanyProfile({
   isComplete,
   showToast,
 }: HrdCompanyProfileProps) {
+  const [draft, setDraft] = useState<CompanyDraft>(() => ({
+    name: company.name,
+    email: company.email,
+    industry: company.industry,
+    phone: company.phone,
+    website: company.website,
+    address: company.address,
+    description: company.description,
+  }));
+  const [syncedCompany, setSyncedCompany] = useState<Company>(company);
+  const [formError, setFormError] = useState<string>('');
+
+  if (
+    syncedCompany.name !== company.name ||
+    syncedCompany.email !== company.email ||
+    syncedCompany.industry !== company.industry ||
+    syncedCompany.phone !== company.phone ||
+    syncedCompany.website !== company.website ||
+    syncedCompany.address !== company.address ||
+    syncedCompany.description !== company.description
+  ) {
+    setSyncedCompany(company);
+    setDraft({
+      name: company.name,
+      email: company.email,
+      industry: company.industry,
+      phone: company.phone,
+      website: company.website,
+      address: company.address,
+      description: company.description,
+    });
+    setFormError('');
+  }
+
+  const hasUnsavedChanges =
+    draft.name !== company.name ||
+    draft.email !== company.email ||
+    draft.industry !== company.industry ||
+    draft.phone !== company.phone ||
+    draft.website !== company.website ||
+    draft.address !== company.address ||
+    draft.description !== company.description;
+
   const [showDocModal, setShowDocModal] = useState<boolean>(false);
   const [uploadMode, setUploadMode] = useState<UploadMode>('drop');
   const [fileLayout, setFileLayout] = useState<FileLayoutMode>('grid');
@@ -84,7 +119,7 @@ export function HrdCompanyProfile({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
-  const isVerified = isVerifiedCompanyEmail(company.email);
+  const isVerified = isVerifiedCompanyEmail(draft.email);
 
   useEffect(() => {
     if (!showDocModal) return;
@@ -99,7 +134,65 @@ export function HrdCompanyProfile({
   }, [showDocModal]);
 
   const handleChange = (field: CompanyTextField, value: string) => {
-    setCompany((prev) => ({ ...prev, [field]: value }));
+    setFormError('');
+    setDraft((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleDiscardChanges = () => {
+    setDraft({
+      name: company.name,
+      email: company.email,
+      industry: company.industry,
+      phone: company.phone,
+      website: company.website,
+      address: company.address,
+      description: company.description,
+    });
+    setFormError('');
+  };
+
+  const handleSaveCompanyProfile = () => {
+    const trimmed: CompanyDraft = {
+      name: draft.name.trim(),
+      email: draft.email.trim(),
+      industry: draft.industry.trim(),
+      phone: draft.phone.trim(),
+      website: draft.website.trim(),
+      address: draft.address.trim(),
+      description: draft.description.trim(),
+    };
+
+    if (
+      !trimmed.name ||
+      !trimmed.email ||
+      !trimmed.industry ||
+      !trimmed.phone ||
+      !trimmed.website ||
+      !trimmed.address ||
+      !trimmed.description
+    ) {
+      const msg = 'Mohon lengkapi seluruh kolom wajib bertanda bintang (*).';
+      setFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed.email)) {
+      const msg = 'Format email perusahaan tidak valid.';
+      setFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+
+    const normalizedWebsite = /^https?:\/\//i.test(trimmed.website)
+      ? trimmed.website
+      : `https://${trimmed.website}`;
+
+    const finalData: CompanyDraft = { ...trimmed, website: normalizedWebsite };
+    setFormError('');
+    setDraft(finalData);
+    setCompany((prev) => ({ ...prev, ...finalData }));
+    showToast('Profil perusahaan berhasil diperbarui!', 'success');
   };
 
   const handleAvatarSelected = (file: File | undefined) => {
@@ -181,11 +274,8 @@ export function HrdCompanyProfile({
         className="hidden"
       />
 
-      {/* Main Framed Profil Perusahaan Card (Canva 17.png) */}
-      <div
-        style={GRADIENT_CARD_BORDER}
-        className="rounded-[28px] shadow-[0_14px_40px_rgba(35,43,51,0.1)] flex flex-col max-h-[calc(100vh-175px)] overflow-hidden"
-      >
+      {/* Main Clean White Profil Perusahaan Card */}
+      <div className="rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col overflow-hidden">
         {/* Card Header */}
         <div className="shrink-0 px-6 sm:px-8 pt-6 pb-4 border-b border-slate-200 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
@@ -199,8 +289,8 @@ export function HrdCompanyProfile({
                     alt={company.name}
                     className="w-full h-full object-cover"
                   />
-                ) : company.name.trim() ? (
-                  company.name.trim()[0].toUpperCase()
+                ) : draft.name.trim() ? (
+                  draft.name.trim()[0].toUpperCase()
                 ) : (
                   <Building2 className="w-6 h-6" />
                 )}
@@ -208,7 +298,7 @@ export function HrdCompanyProfile({
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
-                className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#232B33] hover:bg-gradient-to-r hover:from-[#DF6A50] hover:to-[#B5186B] text-white border-2 border-white flex items-center justify-center shadow-sm transition-all cursor-pointer"
+                className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#232B33] hover:bg-[#DF6A50] text-white border-2 border-white flex items-center justify-center shadow-sm transition-colors cursor-pointer"
                 title="Ubah Foto Profil Perusahaan"
                 aria-label="Ubah Foto Profil Perusahaan"
               >
@@ -223,7 +313,7 @@ export function HrdCompanyProfile({
                 </h2>
                 {isVerified ? (
                   <span
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#2563EB] px-2.5 py-0.5 rounded-full"
                     title="Email domain resmi perusahaan valid"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -231,7 +321,7 @@ export function HrdCompanyProfile({
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-[#D97706] px-2.5 py-0.5 rounded-full"
                     title="Gunakan email domain perusahaan untuk mendapatkan badge Verified"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
@@ -245,7 +335,7 @@ export function HrdCompanyProfile({
             </div>
           </div>
 
-          {/* Dark Upload Icon Button (hover -> coral-magenta gradient) */}
+          {/* Dark Upload Icon Button */}
           <button
             type="button"
             onClick={() => {
@@ -253,7 +343,7 @@ export function HrdCompanyProfile({
               setUploadMode('drop');
               setShowDocModal(true);
             }}
-            className="w-12 h-10 rounded-xl bg-[#232B33] hover:bg-gradient-to-r hover:from-[#DF6A50] hover:to-[#B5186B] text-[#DF6A50] hover:text-white flex items-center justify-center transition-all shadow-sm cursor-pointer shrink-0"
+            className="w-12 h-10 rounded-xl bg-[#232B33] hover:bg-[#DF6A50] text-white flex items-center justify-center transition-colors shadow-xs cursor-pointer shrink-0"
             title="Upload Aset / Dokumen Perusahaan"
             aria-label="Upload Aset Perusahaan"
           >
@@ -261,9 +351,8 @@ export function HrdCompanyProfile({
           </button>
         </div>
 
-        {/* Scrollable Form Body with Inset Coral Scrollbar */}
-        <div className="flex-1 min-h-0 px-3 sm:px-4 py-4 flex">
-          <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-1 pr-4 sm:pr-5 space-y-5 modal-scroll-inner">
+        {/* Form Body */}
+        <div className="px-6 sm:px-8 py-6 space-y-5">
             {!isComplete && (
               <div className="p-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 flex items-center gap-2.5 text-xs">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
@@ -271,6 +360,13 @@ export function HrdCompanyProfile({
                   Lengkapi seluruh kolom bertanda bintang (*) agar Anda dapat mengunggah lowongan
                   baru.
                 </span>
+              </div>
+            )}
+
+            {formError && (
+              <div className="p-3 rounded-xl border bg-red-50 border-red-200 text-red-700 flex items-center gap-2.5 text-xs font-medium">
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                <span>{formError}</span>
               </div>
             )}
 
@@ -282,10 +378,10 @@ export function HrdCompanyProfile({
                 </label>
                 <input
                   type="text"
-                  value={company.name}
+                  value={draft.name}
                   onChange={(e) => handleChange('name', e.target.value)}
                   placeholder="PT Nusantara Digital Kreatif"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#C83E5E] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
                 />
               </div>
               <div>
@@ -294,10 +390,10 @@ export function HrdCompanyProfile({
                 </label>
                 <input
                   type="email"
-                  value={company.email}
+                  value={draft.email}
                   onChange={(e) => handleChange('email', e.target.value)}
                   placeholder="hrd@perusahaan.co.id"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#C83E5E] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
                 />
               </div>
               <div>
@@ -306,10 +402,10 @@ export function HrdCompanyProfile({
                 </label>
                 <input
                   type="text"
-                  value={company.industry}
+                  value={draft.industry}
                   onChange={(e) => handleChange('industry', e.target.value)}
                   placeholder="Teknologi Informasi & SaaS"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#C83E5E] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
                 />
               </div>
               <div>
@@ -318,10 +414,10 @@ export function HrdCompanyProfile({
                 </label>
                 <input
                   type="text"
-                  value={company.phone}
+                  value={draft.phone}
                   onChange={(e) => handleChange('phone', e.target.value)}
                   placeholder="021-5150-8899"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#C83E5E] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -330,10 +426,10 @@ export function HrdCompanyProfile({
                 </label>
                 <input
                   type="url"
-                  value={company.website}
+                  value={draft.website}
                   onChange={(e) => handleChange('website', e.target.value)}
                   placeholder="https://perusahaan.co.id"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#C83E5E] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -342,10 +438,22 @@ export function HrdCompanyProfile({
                 </label>
                 <input
                   type="text"
-                  value={company.address}
+                  value={draft.address}
                   onChange={(e) => handleChange('address', e.target.value)}
                   placeholder="Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#C83E5E] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#232B33] mb-1.5">
+                  Deskripsi Perusahaan*
+                </label>
+                <textarea
+                  rows={3}
+                  value={draft.description}
+                  onChange={(e) => handleChange('description', e.target.value)}
+                  placeholder="Ceritakan profil singkat, fokus bisnis, dan budaya kerja perusahaan Anda"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[#232B33]/65 bg-white text-sm text-[#232B33] focus:border-[#DF6A50] focus:ring-1 focus:ring-[#DF6A50]/40 focus:outline-none transition-colors resize-none"
                 />
               </div>
             </div>
@@ -365,9 +473,8 @@ export function HrdCompanyProfile({
                     <div
                       key={doc.id}
                       onClick={() => handleDownloadDoc(doc.name, doc.url)}
-                      style={GRADIENT_PILL_BORDER}
                       title={`Klik untuk mengunduh ${doc.name}`}
-                      className="relative group p-3.5 rounded-xl flex flex-col items-center text-center gap-2 hover:opacity-90 transition-opacity cursor-pointer"
+                      className="relative group p-3.5 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 hover:border-slate-300 flex flex-col items-center text-center gap-2 transition-colors cursor-pointer"
                     >
                       <button
                         type="button"
@@ -384,7 +491,7 @@ export function HrdCompanyProfile({
                       <span className="text-xs font-semibold text-[#232B33] truncate w-full">
                         {doc.name}
                       </span>
-                      <span className="text-[10px] text-slate-400 inline-flex items-center gap-1">
+                      <span className="text-[10px] text-slate-500 inline-flex items-center gap-1">
                         <Download className="w-3 h-3" /> {doc.type}
                       </span>
                     </div>
@@ -396,19 +503,18 @@ export function HrdCompanyProfile({
                     <div
                       key={doc.id}
                       onClick={() => handleDownloadDoc(doc.name, doc.url)}
-                      style={GRADIENT_PILL_BORDER}
                       title={`Klik untuk mengunduh ${doc.name}`}
-                      className="group px-4 py-2.5 rounded-xl flex items-center justify-between gap-3 text-xs font-medium text-[#232B33] hover:opacity-90 transition-opacity cursor-pointer"
+                      className="group px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 hover:border-slate-300 flex items-center justify-between gap-3 text-xs font-medium text-[#232B33] transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <FileText className="w-4 h-4 text-[#DF6A50] shrink-0" />
                         <span className="truncate font-semibold">{doc.name}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 text-slate-600 shrink-0">
                           {doc.type}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <Download className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#C83E5E]" />
+                        <Download className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#DF6A50]" />
                         <button
                           type="button"
                           onClick={(e) => {
@@ -430,16 +536,15 @@ export function HrdCompanyProfile({
                     <div
                       key={doc.id}
                       onClick={() => handleDownloadDoc(doc.name, doc.url)}
-                      style={GRADIENT_PILL_BORDER}
                       title={`Klik untuk mengunduh ${doc.name}`}
-                      className="group px-3 py-1.5 rounded-lg flex items-center justify-between gap-2 text-xs font-medium text-[#232B33] hover:opacity-90 transition-opacity cursor-pointer"
+                      className="group px-3 py-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 hover:border-slate-300 flex items-center justify-between gap-2 text-xs font-medium text-[#232B33] transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <FileText className="w-3.5 h-3.5 text-[#DF6A50] shrink-0" />
                         <span className="truncate">{doc.name}</span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <Download className="w-3 h-3 text-slate-400 group-hover:text-[#C83E5E]" />
+                        <Download className="w-3 h-3 text-slate-400 group-hover:text-[#DF6A50]" />
                         <button
                           type="button"
                           onClick={(e) => {
@@ -458,31 +563,48 @@ export function HrdCompanyProfile({
               )}
             </div>
 
-            {/* Centered Simpan Button */}
-            <div className="flex justify-center pt-2 pb-2">
-              <button
-                type="button"
-                onClick={() => showToast('Profil perusahaan berhasil diperbarui!', 'success')}
-                className="w-52 py-3 rounded-xl bg-[#232B33] hover:bg-gradient-to-r hover:from-[#DF6A50] hover:to-[#B5186B] text-white font-bold text-sm shadow-sm transition-all ios-press cursor-pointer"
-              >
-                Simpan
-              </button>
+            {/* Centered Simpan & Optional Discard Buttons */}
+            <div className="flex flex-col items-center gap-2 pt-2 pb-2">
+              {hasUnsavedChanges && (
+                <p className="text-[11px] font-medium text-amber-700">
+                  Ada perubahan profil perusahaan yang belum disimpan.
+                </p>
+              )}
+              <div className="flex items-center justify-center gap-3">
+                {hasUnsavedChanges && (
+                  <button
+                    type="button"
+                    onClick={handleDiscardChanges}
+                    className="px-6 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-[#232B33] font-bold text-sm transition-colors ios-press cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSaveCompanyProfile}
+                  className="w-52 py-3 rounded-xl bg-[#232B33] hover:bg-[#DF6A50] text-white font-bold text-sm shadow-xs transition-colors ios-press cursor-pointer"
+                >
+                  Simpan
+                </button>
+              </div>
             </div>
-          </div>
         </div>
       </div>
 
-      {/* Pop-up Upload Aset (Multi-File + Working 3 Layout Toggle Buttons + Fixed Size) */}
+      {/* Pop-up Upload Aset (Clean Modal without Gradient Border) */}
       {showDocModal && (
         <div
           onClick={() => setShowDocModal(false)}
           className="fixed inset-0 m-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 animate-ios-backdrop"
         >
           <div
+            role="dialog"
+            aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[480px] p-[2px] rounded-[24px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-2xl animate-ios-modal"
+            className="w-full max-w-[480px] rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 animate-ios-modal"
           >
-            <div className="bg-white rounded-[22px] p-6">
+            <div>
               {/* Modal Top Bar */}
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-extrabold text-lg text-[#232B33]">Upload Aset</h3>
@@ -547,9 +669,9 @@ export function HrdCompanyProfile({
                       onClick={() => {
                         if (stagedFiles.length > 0) setFileLayout('grid');
                       }}
-                      className={`w-6 h-6 rounded flex items-center justify-center transition-all ${
+                      className={`w-6 h-6 rounded flex items-center justify-center transition-colors ${
                         stagedFiles.length > 0 && fileLayout === 'grid'
-                          ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white shadow-xs cursor-pointer'
+                          ? 'bg-[#DF6A50] text-white shadow-xs cursor-pointer'
                           : stagedFiles.length > 0
                             ? 'text-slate-500 hover:bg-slate-200 hover:text-[#232B33] cursor-pointer'
                             : 'text-slate-500 cursor-default'
@@ -564,9 +686,9 @@ export function HrdCompanyProfile({
                       onClick={() => {
                         if (stagedFiles.length > 0) setFileLayout('list');
                       }}
-                      className={`w-6 h-6 rounded flex items-center justify-center transition-all ${
+                      className={`w-6 h-6 rounded flex items-center justify-center transition-colors ${
                         stagedFiles.length > 0 && fileLayout === 'list'
-                          ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white shadow-xs cursor-pointer'
+                          ? 'bg-[#DF6A50] text-white shadow-xs cursor-pointer'
                           : stagedFiles.length > 0
                             ? 'text-slate-500 hover:bg-slate-200 hover:text-[#232B33] cursor-pointer'
                             : 'text-slate-500 cursor-default'
@@ -581,9 +703,9 @@ export function HrdCompanyProfile({
                       onClick={() => {
                         if (stagedFiles.length > 0) setFileLayout('compact');
                       }}
-                      className={`w-6 h-6 rounded flex items-center justify-center transition-all ${
+                      className={`w-6 h-6 rounded flex items-center justify-center transition-colors ${
                         stagedFiles.length > 0 && fileLayout === 'compact'
-                          ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white shadow-xs cursor-pointer'
+                          ? 'bg-[#DF6A50] text-white shadow-xs cursor-pointer'
                           : stagedFiles.length > 0
                             ? 'text-slate-500 hover:bg-slate-200 hover:text-[#232B33] cursor-pointer'
                             : 'text-slate-500 cursor-default'
@@ -612,11 +734,11 @@ export function HrdCompanyProfile({
                     }}
                     className={`h-[172px] rounded-lg border-[1.5px] border-dashed p-3 flex flex-col transition-colors ${
                       isDragging
-                        ? 'border-[#B5186B] bg-rose-50/70'
-                        : 'border-[#C83E5E]/75 bg-white'
+                        ? 'border-[#C8563D] bg-orange-50/70'
+                        : 'border-[#DF6A50]/75 bg-white'
                     } ${
                       uploadMode === 'drop' && stagedFiles.length === 0
-                        ? 'cursor-pointer hover:bg-rose-50/30'
+                        ? 'cursor-pointer hover:bg-orange-50/40'
                         : ''
                     }`}
                   >
@@ -635,7 +757,7 @@ export function HrdCompanyProfile({
                             <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
-                              className="px-6 py-2 rounded-lg text-xs font-bold bg-[#D8DBDF] text-[#232B33] hover:bg-gradient-to-r hover:from-[#DF6A50] hover:to-[#B5186B] hover:text-white transition-all shadow-xs cursor-pointer"
+                              className="px-6 py-2 rounded-lg text-xs font-bold bg-slate-200 text-[#232B33] hover:bg-[#DF6A50] hover:text-white transition-colors shadow-xs cursor-pointer"
                             >
                               Pilih File
                             </button>
@@ -654,7 +776,7 @@ export function HrdCompanyProfile({
                               {stagedFiles.map((file) => (
                                 <div
                                   key={file.id}
-                                  className="relative rounded-lg border border-[#C83E5E]/40 bg-rose-50/30 p-2 flex flex-col items-center text-center gap-1"
+                                  className="relative rounded-lg border border-[#DF6A50]/40 bg-orange-50/40 p-2 flex flex-col items-center text-center gap-1"
                                 >
                                   <button
                                     type="button"
@@ -679,7 +801,7 @@ export function HrdCompanyProfile({
                               {stagedFiles.map((file) => (
                                 <div
                                   key={file.id}
-                                  className="rounded-lg border border-[#C83E5E]/40 bg-rose-50/30 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs"
+                                  className="rounded-lg border border-[#DF6A50]/40 bg-orange-50/40 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs"
                                 >
                                   <div className="flex items-center gap-2 min-w-0">
                                     <FileText className="w-3.5 h-3.5 text-[#DF6A50] shrink-0" />
@@ -708,7 +830,7 @@ export function HrdCompanyProfile({
                               {stagedFiles.map((file) => (
                                 <div
                                   key={file.id}
-                                  className="rounded-md border border-[#C83E5E]/40 bg-rose-50/30 px-2 py-1 flex items-center justify-between gap-1.5 text-[11px]"
+                                  className="rounded-md border border-[#DF6A50]/40 bg-orange-50/40 px-2 py-1 flex items-center justify-between gap-1.5 text-[11px]"
                                 >
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <FileText className="w-3 h-3 text-[#DF6A50] shrink-0" />
@@ -738,7 +860,7 @@ export function HrdCompanyProfile({
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="inline-flex items-center gap-1 font-bold text-[#C83E5E] hover:text-[#DF6A50] cursor-pointer"
+                            className="inline-flex items-center gap-1 font-bold text-[#DF6A50] hover:text-[#C8563D] cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             Tambah File
@@ -755,7 +877,7 @@ export function HrdCompanyProfile({
                 <button
                   type="button"
                   onClick={handleSaveAsset}
-                  className="px-10 py-2 rounded-full bg-[#232B33] hover:bg-gradient-to-r hover:from-[#DF6A50] hover:to-[#B5186B] text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
+                  className="px-10 py-2 rounded-full bg-[#232B33] hover:bg-[#DF6A50] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
                 >
                   Simpan
                 </button>

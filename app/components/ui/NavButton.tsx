@@ -22,8 +22,8 @@ export function NavButton({
   dark = false,
 }: NavButtonProps) {
   const activeStyles = dark
-    ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white shadow-sm'
-    : 'bg-rose-50 text-[#C22B5B]';
+    ? 'bg-[#DF6A50] text-white shadow-xs'
+    : 'bg-orange-50 text-[#DF6A50]';
   const idleStyles = dark
     ? 'text-slate-300 hover:bg-white/10 hover:text-white'
     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';

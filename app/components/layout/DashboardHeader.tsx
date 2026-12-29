@@ -46,7 +46,7 @@ export function DashboardHeader() {
           <button
             type="button"
             onClick={handleSwitchRole}
-            className="inline-flex items-center justify-center gap-1.5 sm:min-w-[186px] px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-white bg-white/10 border border-white/15 hover:bg-gradient-to-r hover:from-[#DF6A50] hover:to-[#B5186B] hover:border-transparent transition-all duration-200 ios-press cursor-pointer focus:outline-none"
+            className="inline-flex items-center justify-center gap-1.5 sm:min-w-[186px] px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-white bg-[#343F4B] border border-[#475569] hover:bg-[#DF6A50] hover:border-[#DF6A50] transition-colors duration-200 ios-press cursor-pointer focus:outline-none"
             title="Uji integrasi dua arah tanpa kehilangan data"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -61,7 +61,7 @@ export function DashboardHeader() {
               resetNavigationState();
               router.push('/login');
             }}
-            className="px-5 py-2 rounded-full text-sm font-bold text-white bg-transparent hover:bg-white hover:text-[#C83E5E] hover:shadow-sm transition-all duration-200 ios-press cursor-pointer focus:outline-none"
+            className="px-5 py-2 rounded-full text-sm font-bold text-white bg-transparent hover:bg-white hover:text-[#DF6A50] hover:shadow-sm transition-all duration-200 ios-press cursor-pointer focus:outline-none"
             title="Keluar ke halaman Login"
           >
             Keluar

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -109,44 +109,6 @@ export function WorkerHome({
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
-  // Hover Focus (GPU-Only Spotlight Dimming + Slight Zoom) State
-  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
-  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearHoverFocus = useCallback(() => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    setHoveredCardId(null);
-  }, []);
-
-  const handleCardEnter = useCallback((cardKey: string) => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-    }
-    hoverTimerRef.current = setTimeout(() => {
-      setHoveredCardId(cardKey);
-      hoverTimerRef.current = null;
-    }, 55);
-  }, []);
-
-  const handleCardLeave = useCallback((cardKey: string) => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    setHoveredCardId((curr) => (curr === cardKey ? null : curr));
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current) {
-        clearTimeout(hoverTimerRef.current);
-      }
-    };
-  }, []);
-
   const featuredCompany = companies[0];
   const openJobs = useMemo(() => jobs.filter((j) => j.status === 'Dibuka'), [jobs]);
 
@@ -154,17 +116,12 @@ export function WorkerHome({
     workTypeFilter !== 'Semua' || minSalaryFilter || maxSalaryFilter
   );
 
-  const isAnyModalOpen = Boolean(selectedCompany || selectedJob);
-  const isCardFocusActive = Boolean(hoveredCardId && !isAnyModalOpen);
-
   const openCompanyPopup = (company: Company) => {
-    clearHoverFocus();
     setSelectedJob(null);
     setSelectedCompany(company);
   };
 
   const openJobPopup = (job: Job) => {
-    clearHoverFocus();
     setSelectedCompany(null);
     setSelectedJob(job);
   };
@@ -214,39 +171,34 @@ export function WorkerHome({
 
   return (
     <>
-      {/* Full-Viewport GPU-Only Spotlight Dimming Overlay (opacity-only, zero backdrop-filter lag) */}
-      <div
-        aria-hidden="true"
-        className={`fixed inset-0 w-screen h-dvh m-0 z-[35] pointer-events-none bg-slate-950/35 transition-opacity duration-200 ease-out ${
-          isCardFocusActive ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-
       <div className="space-y-6">
-        {/* Featured Company Banner (Coral -> Magenta Gradient) */}
+        {/* Featured Company Banner (Clean Dark Editorial Card matching Login left panel) */}
         {featuredCompany && (
-          <div className="relative rounded-[26px] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] p-6 sm:p-9 text-white overflow-hidden shadow-[0_14px_35px_rgba(181,24,107,0.22)]">
+          <div className="relative rounded-2xl bg-[#1E252D] border border-slate-800 p-6 sm:p-8 text-white overflow-hidden shadow-sm">
             <div className="relative z-10 max-w-xl">
-              <div className="inline-flex items-center bg-white/25 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs font-semibold mb-4">
-                Perusahaan unggulan bulan ini
+              <div className="inline-flex items-center gap-2 mb-3.5">
+                <span className="w-2 h-2 rounded-full bg-[#DF6A50]" />
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#F3A593]">
+                  Perusahaan unggulan bulan ini
+                </span>
               </div>
-              <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-wide mb-2.5 leading-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight mb-2.5 leading-tight text-white">
                 {featuredCompany.name}
               </h2>
-              <p className="text-white/90 text-xs sm:text-sm mb-6 leading-relaxed">
+              <p className="text-slate-300 text-xs sm:text-sm mb-6 leading-relaxed">
                 {featuredCompany.description} Semua lowongan mencantumkan rentang gaji transparan dan
                 jaminan feedback yang jelas.
               </p>
               <button
                 type="button"
                 onClick={() => openCompanyPopup(featuredCompany)}
-                className="px-6 py-3 rounded-full bg-white text-[#C22B5B] hover:bg-rose-50 font-bold text-sm transition-all ios-press inline-flex items-center gap-2 shadow-sm cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#DF6A50] hover:bg-[#C8563D] text-white font-bold text-sm transition-colors ios-press inline-flex items-center gap-2 shadow-xs cursor-pointer"
               >
                 Cek Profil Perusahaan
                 <ChevronRight className="w-4 h-4 stroke-[2.5]" />
               </button>
             </div>
-            <HeroBuildingOutline className="w-56 h-56 sm:w-64 sm:h-64 text-white/25 absolute right-4 -bottom-4 pointer-events-none hidden sm:block" />
+            <HeroBuildingOutline className="w-52 h-52 sm:w-60 sm:h-60 text-white/10 absolute right-5 -bottom-4 pointer-events-none hidden sm:block" />
           </div>
         )}
 
@@ -284,31 +236,25 @@ export function WorkerHome({
             </div>
 
             {/* Lowongan / Perusahaan Pill Switchers */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  clearHoverFocus();
-                  setActiveView('jobs');
-                }}
-                className={`flex-1 sm:flex-none px-7 py-2.5 rounded-full text-sm font-bold transition-all ios-press cursor-pointer ${
+                onClick={() => setActiveView('jobs')}
+                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-full text-sm font-bold transition-colors ios-press cursor-pointer ${
                   activeView === 'jobs'
-                    ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white shadow-sm'
-                    : 'bg-[#E5E7EB] text-[#232B33] hover:bg-slate-300'
+                    ? 'bg-[#232B33] text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-[#232B33] hover:bg-slate-100'
                 }`}
               >
                 Lowongan
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  clearHoverFocus();
-                  setActiveView('companies');
-                }}
-                className={`flex-1 sm:flex-none px-7 py-2.5 rounded-full text-sm font-bold transition-all ios-press cursor-pointer ${
+                onClick={() => setActiveView('companies')}
+                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-full text-sm font-bold transition-colors ios-press cursor-pointer ${
                   activeView === 'companies'
-                    ? 'bg-gradient-to-r from-[#DF6A50] to-[#B5186B] text-white shadow-sm'
-                    : 'bg-[#E5E7EB] text-[#232B33] hover:bg-slate-300'
+                    ? 'bg-[#232B33] text-white shadow-xs'
+                    : 'bg-white border border-slate-200 text-[#232B33] hover:bg-slate-100'
                 }`}
               >
                 Perusahaan
@@ -326,7 +272,7 @@ export function WorkerHome({
                   onClick={() => setIsWorkTypeOpen((prev) => !prev)}
                   className={`w-full px-4 py-2 rounded-[10px] border text-xs font-semibold text-left bg-white flex items-center justify-between gap-2 transition-colors cursor-pointer focus:outline-none ${
                     isWorkTypeOpen
-                      ? 'border-[#C83E5E] ring-1 ring-[#DF6A50]/35 text-[#232B33]'
+                      ? 'border-[#DF6A50] ring-1 ring-[#DF6A50]/35 text-[#232B33]'
                       : 'border-[#232B33]/65 text-[#232B33] hover:border-[#232B33]'
                   }`}
                 >
@@ -334,14 +280,14 @@ export function WorkerHome({
                     {workTypeFilter === 'Semua' ? 'Semua Tipe Kerja' : workTypeFilter}
                   </span>
                   {isWorkTypeOpen ? (
-                    <ChevronUp className="w-3.5 h-3.5 text-[#C83E5E] shrink-0" />
+                    <ChevronUp className="w-3.5 h-3.5 text-[#DF6A50] shrink-0" />
                   ) : (
                     <ChevronDown className="w-3.5 h-3.5 text-[#232B33] shrink-0" />
                   )}
                 </button>
 
                 {isWorkTypeOpen && (
-                  <div className="animate-ios-dropdown absolute left-0 top-full mt-1.5 w-full rounded-[10px] border border-[#C83E5E] bg-transparent shadow-lg overflow-hidden z-30">
+                  <div className="animate-ios-dropdown absolute left-0 top-full mt-1.5 w-full rounded-[10px] border border-[#DF6A50] bg-transparent shadow-lg overflow-hidden z-30">
                     {[
                       { value: 'Semua', label: 'Semua Tipe Kerja' },
                       { value: 'Remote', label: 'Remote' },
@@ -401,7 +347,7 @@ export function WorkerHome({
                     setMinSalaryFilter('');
                     setMaxSalaryFilter('');
                   }}
-                  className="text-xs font-bold text-[#C22B5B] hover:underline ml-auto cursor-pointer"
+                  className="text-xs font-bold text-[#DF6A50] hover:underline ml-auto cursor-pointer"
                 >
                   Reset Filter
                 </button>
@@ -410,80 +356,72 @@ export function WorkerHome({
           )}
         </div>
 
-        {/* Cards Grid */}
+        {/* Cards Grid (Unified Clean White Cards on #F8FAFC Canvas) */}
         {activeView === 'jobs' ? (
-          <div key="jobs-grid" className="grid md:grid-cols-2 gap-5 animate-ios-tab">
+          <div key="jobs-grid" className="grid md:grid-cols-2 gap-4 animate-ios-tab">
             {filteredJobs.length === 0 ? (
-              <div className="md:col-span-2 bg-slate-50 rounded-[24px] border border-slate-200 p-12 text-center text-slate-500 text-sm">
-                Tidak ada lowongan yang cocok dengan filter pencarian Anda.
+              <div className="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+                {openJobs.length === 0
+                  ? 'Belum ada lowongan tersedia saat ini. Lowongan yang diposting oleh Perusahaan (HRD) akan tampil otomatis di sini.'
+                  : 'Tidak ada lowongan yang cocok dengan filter pencarian Anda.'}
               </div>
             ) : (
               filteredJobs.map((job) => {
                 const company = companies.find((c) => c.id === job.companyId);
-                const cardKey = `job-${job.id}`;
-                const isHovered = hoveredCardId === cardKey && !isAnyModalOpen;
 
                 return (
                   <div
                     key={job.id}
-                    onMouseEnter={() => handleCardEnter(cardKey)}
-                    onMouseLeave={() => handleCardLeave(cardKey)}
                     onClick={() => openJobPopup(job)}
-                    className={`relative group p-[2.5px] rounded-[24px] ios-card-fluid cursor-pointer ${
-                      isHovered
-                        ? 'z-[40] scale-[1.03] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-xl'
-                        : 'z-0 scale-100 bg-[#232B33] shadow-sm'
-                    }`}
+                    className="group rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs hover:border-[#DF6A50]/60 hover:shadow-md transition-[border-color,box-shadow] duration-200 flex flex-col justify-between cursor-pointer"
                   >
-                    <div className="bg-[#232B33] rounded-[21.5px] p-5 sm:p-6 h-full flex flex-col justify-between text-white">
-                      <div>
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <h3 className="font-bold text-lg text-white leading-snug">
-                              {job.title}
-                            </h3>
-                            {company && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openCompanyPopup(company);
-                                }}
-                                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-300 hover:text-white mt-1 cursor-pointer"
-                              >
-                                <span>{company.name}</span>
-                                <VerifiedBadge email={company.email} compact />
-                              </button>
-                            )}
-                          </div>
-                          <span className="px-2.5 py-1 rounded-full bg-white/10 text-slate-200 text-[11px] font-semibold shrink-0">
-                            {job.workType}
-                          </span>
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-base sm:text-lg text-[#232B33] group-hover:text-[#DF6A50] leading-snug transition-colors">
+                            {job.title}
+                          </h3>
+                          {company && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openCompanyPopup(company);
+                              }}
+                              className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 hover:text-[#232B33] hover:underline mt-1 cursor-pointer"
+                            >
+                              <span>{company.name}</span>
+                              <VerifiedBadge email={company.email} compact />
+                            </button>
+                          )}
                         </div>
-
-                        <p className="text-xs text-slate-300/85 line-clamp-3 leading-relaxed my-4">
-                          {job.description}
-                        </p>
-
-                        {/* Salary (Green Pill) + Expiry Days (Gray Pill) */}
-                        <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                          <span className="inline-flex items-center gap-1 bg-[#9BD39A] text-[#1D5B22] font-bold text-xs px-3 py-1.5 rounded-lg">
-                            Rp {formatNumberId(job.salaryMin)} - {formatNumberId(job.salaryMax)}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 bg-[#C8CDD3] text-[#232B33] font-semibold text-xs px-3 py-1.5 rounded-lg">
-                            <Clock className="w-3.5 h-3.5" />
-                            {job.expiryDays} Hari
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Footer Divider + Timestamp + Plain Detail Text Link (no shape) */}
-                      <div className="pt-3.5 border-t border-white/20 flex items-center justify-between gap-3 text-xs">
-                        <span className="text-slate-300">{job.createdAt}</span>
-                        <span className="font-bold text-white group-hover:text-[#DF6A50] transition-colors inline-flex items-center gap-0.5">
-                          Detail <ChevronRight className="w-4 h-4" />
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[#232B33] text-[11px] font-semibold shrink-0">
+                          {job.workType}
                         </span>
                       </div>
+
+                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed my-4">
+                        {job.description}
+                      </p>
+
+                      {/* Salary (Solid Green Pill) + Expiry Days (Solid Neutral Pill) */}
+                      <div className="flex flex-wrap items-center gap-2 mb-4">
+                        <span className="inline-flex items-center gap-1 bg-[#16A34A] text-white font-bold text-xs px-3 py-1.5 rounded-lg">
+                          Rp {formatNumberId(job.salaryMin)} - {formatNumberId(job.salaryMax)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 bg-slate-100 text-[#232B33] font-semibold text-xs px-3 py-1.5 rounded-lg">
+                          <Clock className="w-3.5 h-3.5 text-slate-500" />
+                          {job.expiryDays} Hari
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Footer Divider + Timestamp + Detail Text Link */}
+                    <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
+                      <span className="text-slate-400">{job.createdAt}</span>
+                      <span className="font-bold text-[#232B33] group-hover:text-[#DF6A50] transition-colors inline-flex items-center gap-0.5">
+                        Detail <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
                     </div>
                   </div>
                 );
@@ -492,51 +430,43 @@ export function WorkerHome({
           </div>
         ) : (
           /* Companies 2-Column Grid */
-          <div key="companies-grid" className="grid md:grid-cols-2 gap-5 animate-ios-tab">
+          <div key="companies-grid" className="grid md:grid-cols-2 gap-4 animate-ios-tab">
             {filteredCompanies.length === 0 ? (
-              <div className="md:col-span-2 bg-slate-50 rounded-[24px] border border-slate-200 p-12 text-center text-slate-500 text-sm">
-                Tidak ada perusahaan yang cocok dengan pencarian Anda.
+              <div className="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+                {companies.length === 0
+                  ? 'Belum ada perusahaan terdaftar saat ini. Perusahaan yang telah melengkapi profilnya akan tampil di sini.'
+                  : 'Tidak ada perusahaan yang cocok dengan pencarian Anda.'}
               </div>
             ) : (
               filteredCompanies.map((company) => {
                 const activeJobCount = openJobs.filter((j) => j.companyId === company.id).length;
-                const cardKey = `comp-${company.id}`;
-                const isHovered = hoveredCardId === cardKey && !isAnyModalOpen;
 
                 return (
                   <div
                     key={company.id}
-                    onMouseEnter={() => handleCardEnter(cardKey)}
-                    onMouseLeave={() => handleCardLeave(cardKey)}
                     onClick={() => openCompanyPopup(company)}
-                    className={`relative group p-[2.5px] rounded-[24px] ios-card-fluid cursor-pointer ${
-                      isHovered
-                        ? 'z-[40] scale-[1.03] bg-gradient-to-r from-[#DF6A50] via-[#CC3E5F] to-[#B5186B] shadow-xl'
-                        : 'z-0 scale-100 bg-[#232B33] shadow-sm'
-                    }`}
+                    className="group rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs hover:border-[#DF6A50]/60 hover:shadow-md transition-[border-color,box-shadow] duration-200 flex flex-col justify-between cursor-pointer"
                   >
-                    <div className="bg-[#232B33] rounded-[21.5px] p-5 sm:p-6 h-full flex flex-col justify-between text-white">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-lg text-white leading-snug">
-                            {company.name}
-                          </h3>
-                          <VerifiedBadge email={company.email} compact />
-                        </div>
-                        <p className="text-xs text-slate-300 mt-1">{company.industry}</p>
-                        <p className="text-xs text-slate-300/85 line-clamp-3 leading-relaxed my-4">
-                          {company.description}
-                        </p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-base sm:text-lg text-[#232B33] group-hover:text-[#DF6A50] leading-snug transition-colors">
+                          {company.name}
+                        </h3>
+                        <VerifiedBadge email={company.email} compact />
                       </div>
+                      <p className="text-xs font-medium text-slate-500 mt-1">{company.industry}</p>
+                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed my-4">
+                        {company.description}
+                      </p>
+                    </div>
 
-                      <div className="pt-3.5 border-t border-white/20 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-white">
-                          {activeJobCount} Lowongan Aktif
-                        </span>
-                        <span className="font-bold text-white group-hover:text-[#DF6A50] transition-colors inline-flex items-center gap-0.5">
-                          Detail <ChevronRight className="w-4 h-4" />
-                        </span>
-                      </div>
+                    <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#232B33]">
+                        {activeJobCount} Lowongan Aktif
+                      </span>
+                      <span className="font-bold text-[#232B33] group-hover:text-[#DF6A50] transition-colors inline-flex items-center gap-0.5">
+                        Detail <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
                     </div>
                   </div>
                 );

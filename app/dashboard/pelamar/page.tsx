@@ -22,6 +22,8 @@ export default function PelamarDashboardPage() {
     getCompanyById,
     handleApplyJob,
     handleSendMessage,
+    getUnreadChatCount,
+    markChatAsRead,
     showToast,
   } = useJobFair();
 
@@ -47,6 +49,8 @@ export default function PelamarDashboardPage() {
             hrdOnline={hrdOnline}
             hrdCompanyId={hrdCompany.id}
             onSendMessage={(appId, text) => handleSendMessage(appId, 'worker', text)}
+            getUnreadCount={(appId) => getUnreadChatCount(appId, 'worker')}
+            onMarkChatRead={(appId) => markChatAsRead(appId, 'worker')}
           />
         </div>
       )}
